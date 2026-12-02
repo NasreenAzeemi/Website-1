@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contact — MediCare EHR</title>
+  <link rel="icon" href="assets/img/favicon.png" type="image/png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" defer></script>
+</head>
+<body>
+<header class="landing-nav"><div class="inner">
+  <a class="brand" href="index.html"><span class="brand-mark"><i class="bi bi-heart-pulse-fill"></i></span><span>MediCare <span style="color:var(--brand-forest-medium)">EHR</span></span></a>
+  <nav class="links" id="navLinks">
+    <a href="index.html">Home</a><a href="ehr-info.html">About EHR</a><a href="services.html">Capabilities</a>
+    <a href="about.html">About Us</a><a href="contact.html" class="active">Contact</a>
+  </nav>
+  <div class="d-flex align-items-center gap-2">
+    <a href="login.html" class="btn btn-custom btn-custom-outline d-none d-sm-inline-flex">Sign in</a>
+    <a href="register.html" class="btn btn-custom btn-custom-primary">Register</a>
+    <button class="icon-btn nav-toggle" id="navToggle" aria-label="Toggle navigation"><i class="bi bi-list"></i></button>
+  </div>
+</div></header>
+
+<section class="hero" style="min-height:340px;background-image:url('assets/img/hero-ehr-tablet.jpg')">
+  <div class="hero-inner" style="padding:4rem 1.5rem">
+    <span class="eyebrow">Contact</span>
+    <h1 style="font-size:2.4rem">Questions about the system?</h1>
+    <p class="lead" style="margin-bottom:0">Project enquiries, technical questions and support requests.</p>
+  </div>
+</section>
+
+<section class="section"><div class="section-inner">
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <div class="card h-100"><div class="card-body">
+        <i class="bi bi-envelope" style="font-size:1.5rem;color:var(--brand-forest-medium)"></i>
+        <h3 style="font-size:1rem;margin-top:.8rem">Project enquiries</h3>
+        <p class="fs-sm text-muted-soft">For questions about the system, its documentation or the API contract.</p>
+        <a href="mailto:records@medicare-ehr.example" class="fs-sm" style="font-weight:700">records@medicare-ehr.example</a>
+      </div></div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card h-100"><div class="card-body">
+        <i class="bi bi-telephone" style="font-size:1.5rem;color:var(--brand-forest-medium)"></i>
+        <h3 style="font-size:1rem;margin-top:.8rem">Telephone</h3>
+        <p class="fs-sm text-muted-soft">Reception desk during working hours.</p>
+        <a href="tel:+493044820100" class="fs-sm" style="font-weight:700">+49 30 4482 0100</a>
+        <div class="fs-xs text-muted-soft mt-1">Mon–Fri, 09:00–17:00</div>
+      </div></div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card h-100"><div class="card-body">
+        <i class="bi bi-geo-alt" style="font-size:1.5rem;color:var(--brand-forest-medium)"></i>
+        <h3 style="font-size:1rem;margin-top:.8rem">Address</h3>
+        <p class="fs-sm text-muted-soft mb-1">Health Informatics Project Office<br>1020 New Mountain Street<br>Berlin, 11220, Germany</p>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="row g-4 mt-5">
+    <div class="col-lg-7">
+      <div class="card"><div class="card-body">
+        <h2 style="font-size:1.25rem">Send a message</h2>
+        <p class="fs-sm text-muted-soft">Enquiries are answered within two working days.</p>
+        <div id="contactAlert" style="display:none"></div>
+        <form id="contactForm" novalidate>
+          <div class="row g-3">
+            <div class="col-md-6"><label class="form-label" for="cName">Your name *</label>
+              <input type="text" class="form-control" id="cName" maxlength="100" autocomplete="name" required></div>
+            <div class="col-md-6"><label class="form-label" for="cEmail">Email address *</label>
+              <input type="email" class="form-control" id="cEmail" maxlength="120" autocomplete="email" required></div>
+            <div class="col-12"><label class="form-label" for="cSubject">Subject</label>
+              <input type="text" class="form-control" id="cSubject" maxlength="120" placeholder="e.g. API integration question"></div>
+            <div class="col-12"><label class="form-label" for="cMessage">Message *</label>
+              <textarea class="form-control" id="cMessage" style="min-height:150px" maxlength="2000" required placeholder="Describe your enquiry."></textarea></div>
+          </div>
+          <button type="submit" class="btn btn-custom btn-custom-primary mt-3">Send message</button>
+        </form>
+      </div></div>
+    </div>
+    <div class="col-lg-5">
+      <img src="assets/img/clinical-team.jpg" alt="The MediCare EHR team" style="width:100%;border-radius:14px;box-shadow:var(--shadow-md);aspect-ratio:3/4;object-fit:cover">
+    </div>
+  </div>
+</div></section>
+
+<footer class="landing-footer"><div class="section-inner">
+  <div class="base d-flex flex-wrap gap-2 justify-content-between">
+    <span>© 2026 MediCare EHR — Health Informatics Project.</span>
+    <span><a href="index.html">Home</a> · <a href="about.html">About Us</a> · <a href="services.html">Capabilities</a></span>
+  </div>
+</div></footer>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/auth.js"></script>
+<script>
+document.getElementById('contactForm').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  const name = document.getElementById('cName').value.trim();
+  const email = document.getElementById('cEmail').value.trim();
+  const message = document.getElementById('cMessage').value.trim();
+  if (!name) return showAlert('contactAlert', 'Please enter your name.', 'err');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return showAlert('contactAlert', 'Please enter a valid email address.', 'err');
+  if (!message) return showAlert('contactAlert', 'Please enter your message.', 'err');
+  const btn = this.querySelector('button[type=submit]');
+  btn.disabled = true;
+  try {
+    await Api.submitContact({ name: name, email: email, subject: document.getElementById('cSubject').value.trim(), message: message });
+    showAlert('contactAlert', 'Thank you — your message has been recorded. Our team will respond within two working days.', 'ok');
+    this.reset();
+  } catch (err) {
+    showAlert('contactAlert', err.message, 'err');
+  }
+  btn.disabled = false;
+});
+</script>
+</body></html>

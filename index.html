@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MediCare EHR — Electronic Health Record System</title>
+  <meta name="description" content="MediCare EHR is an electronic health record system for clinicians: patient records, appointments, clinical documentation and health data analytics in one secure workspace.">
+  <link rel="icon" href="assets/img/favicon.png" type="image/png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" defer></script>
+</head>
+<body>
+
+<!-- ================= NAV ================= -->
+<header class="landing-nav">
+  <div class="inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark"><i class="bi bi-heart-pulse-fill"></i></span>
+      <span>MediCare <span style="color:var(--brand-forest-medium)">EHR</span></span>
+    </a>
+    <nav class="links" id="navLinks" aria-label="Main navigation">
+      <a href="index.html" class="active">Home</a>
+      <a href="ehr-info.html">About EHR</a>
+      <a href="services.html">Capabilities</a>
+      <a href="about.html">About Us</a>
+      <a href="contact.html">Contact</a>
+    </nav>
+    <div class="d-flex align-items-center gap-2">
+      <a href="login.html" class="btn btn-custom btn-custom-outline d-none d-sm-inline-flex">Sign in</a>
+      <a href="register.html" class="btn btn-custom btn-custom-primary">Register</a>
+      <button class="icon-btn nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-expanded="false"><i class="bi bi-list"></i></button>
+    </div>
+  </div>
+</header>
+
+<!-- ================= HERO ================= -->
+<section class="hero" style="background-image:url('assets/img/hero-ehr-tablet.jpg')">
+  <div class="hero-inner">
+    <span class="eyebrow"><i class="bi bi-shield-check"></i> Clinical-grade electronic health records</span>
+    <h1>One secure record for every patient, <em>accessible at the point of care</em>.</h1>
+    <p class="lead">
+      MediCare EHR brings demographics, medical history, medication, laboratory results, vital signs
+      and imaging together in a single longitudinal record — so clinicians spend less time searching
+      and more time treating.
+    </p>
+    <div class="hero-actions">
+      <a href="register.html" class="btn btn-custom btn-custom-lime btn-lg">Create a clinician account</a>
+      <a href="login.html" class="btn btn-outline-light btn-lg" style="border-radius:10px;font-weight:600">Sign in to your workspace</a>
+    </div>
+    <div class="hero-stats">
+      <div><div class="n">1 record</div><div class="l">per patient, longitudinally linked</div></div>
+      <div><div class="n">9 domains</div><div class="l">of clinical data captured</div></div>
+      <div><div class="n">Role-scoped</div><div class="l">clinicians see only their own patients</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CAPABILITIES ================= -->
+<section class="section">
+  <div class="section-inner">
+    <div class="section-head">
+      <span class="eyebrow">What the system does</span>
+      <h2>Built around the <em>clinical workflow</em>, not around the paperwork.</h2>
+      <p>Every module maps to a step a physician already takes: recording a patient, reviewing a history, ordering a test, documenting an encounter, and following up.</p>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-4 col-md-6">
+        <article class="feature-card">
+          <div class="thumb" style="background-image:url('assets/img/records-folder.jpg')"><span class="tag">Records</span></div>
+          <div class="body">
+            <h3>Patient Records Management</h3>
+            <p>Demographics, medical history, allergies, immunisations and insurance details held in one structured record that any authorised clinician can read in seconds.</p>
+            <a class="more" href="ehr-info.html#domains">How records are structured <i class="bi bi-arrow-right"></i></a>
+          </div>
+        </article>
+      </div>
+      <div class="col-lg-4 col-md-6">
+        <article class="feature-card">
+          <div class="thumb" style="background-image:url('assets/img/ehr-workstation-wide.jpg')"><span class="tag">Scheduling</span></div>
+          <div class="body">
+            <h3>Appointments &amp; Scheduling</h3>
+            <p>Book, confirm and track consultations against each patient record, with a date-picker interface and status tracking from pending to completed.</p>
+            <a class="more" href="login.html?next=appointments.html">See scheduling in practice <i class="bi bi-arrow-right"></i></a>
+          </div>
+        </article>
+      </div>
+      <div class="col-lg-4 col-md-6">
+        <article class="feature-card">
+          <div class="thumb" style="background-image:url('assets/img/anatomy-skeleton.jpg')"><span class="tag">Analytics</span></div>
+          <div class="body">
+            <h3>Health Data &amp; Statistics</h3>
+            <p>Vital signs, weight, BMI and laboratory trends tracked over time, with caseload statistics for the clinician's own patient panel.</p>
+            <a class="more" href="login.html?next=reports.html">Explore the analytics <i class="bi bi-arrow-right"></i></a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SPLIT — WHY EHR ================= -->
+<section class="section" style="background:#fff;border-top:1px solid var(--border-soft);border-bottom:1px solid var(--border-soft)">
+  <div class="section-inner">
+    <div class="split">
+      <div>
+        <span class="eyebrow" style="color:var(--brand-forest-medium);font-size:.76rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;display:block;margin-bottom:.6rem">Why it matters</span>
+        <h2 style="font-size:2rem;letter-spacing:-.02em">Complete information, at the moment it is needed.</h2>
+        <p class="text-muted-soft">
+          Fragmented records are a patient-safety problem before they are an administrative one. When a
+          history lives across three systems and a paper folder, the prescriber is working from an
+          incomplete picture.
+        </p>
+        <p class="text-muted-soft">
+          A shared electronic record removes that gap. Allergies travel with the patient. Laboratory
+          results sit beside the medication that prompted them. Imaging is attached to the encounter
+          that requested it.
+        </p>
+        <ul style="list-style:none;padding:0;margin:1.5rem 0 0">
+          <li style="display:flex;gap:.7rem;margin-bottom:.7rem"><i class="bi bi-check-circle-fill" style="color:var(--brand-lime)"></i><span class="fs-sm">Structured clinical documentation instead of free-text folders</span></li>
+          <li style="display:flex;gap:.7rem;margin-bottom:.7rem"><i class="bi bi-check-circle-fill" style="color:var(--brand-lime)"></i><span class="fs-sm">Allergy and medication cross-checking at the point of prescribing</span></li>
+          <li style="display:flex;gap:.7rem;margin-bottom:.7rem"><i class="bi bi-check-circle-fill" style="color:var(--brand-lime)"></i><span class="fs-sm">Imaging and laboratory results stored against the patient record</span></li>
+          <li style="display:flex;gap:.7rem"><i class="bi bi-check-circle-fill" style="color:var(--brand-lime)"></i><span class="fs-sm">Access limited to the treating clinician's own patient panel</span></li>
+        </ul>
+      </div>
+      <img src="assets/img/ehr-workstation-wide.jpg" alt="A physician reviewing patient records on the MediCare EHR dashboard at a clinical workstation">
+    </div>
+  </div>
+</section>
+
+<!-- ================= STATS BAND ================= -->
+<section class="band" style="background-image:url('assets/img/hospital-corridor.jpg')">
+  <div class="section-inner">
+    <div class="row g-4 text-center text-md-start">
+      <div class="col-6 col-md-3"><div class="stat"><div class="n">9</div><div class="l">Clinical data domains</div></div></div>
+      <div class="col-6 col-md-3"><div class="stat"><div class="n">100%</div><div class="l">Records scoped per clinician</div></div></div>
+      <div class="col-6 col-md-3"><div class="stat"><div class="n">4</div><div class="l">Structured input types</div></div></div>
+      <div class="col-6 col-md-3"><div class="stat"><div class="n">SUS</div><div class="l">Independently evaluated</div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ABOUT / TEAM ================= -->
+<section class="section">
+  <div class="section-inner">
+    <div class="split alt">
+      <img src="assets/img/clinical-team.jpg" alt="The MediCare EHR clinical informatics team">
+      <div>
+        <span class="eyebrow" style="color:var(--brand-forest-medium);font-size:.76rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;display:block;margin-bottom:.6rem">Who we are</span>
+        <h2 style="font-size:2rem;letter-spacing:-.02em">A clinical informatics team, building for clinicians.</h2>
+        <p class="text-muted-soft">
+          MediCare EHR is developed as a health informatics project with a single design principle:
+          the record should be usable during a consultation, not after it. Every screen was reviewed
+          against how a physician actually works — with a patient in the room and limited time.
+        </p>
+        <p class="text-muted-soft">
+          The system is built on open web standards, holds no dependency on proprietary clinical
+          software, and is designed to integrate with an existing hospital information system through
+          a documented API.
+        </p>
+        <a href="about.html" class="btn btn-custom btn-custom-primary mt-2">More about the project</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TESTIMONIALS ================= -->
+<section class="section" style="background:#fff;border-top:1px solid var(--border-soft)">
+  <div class="section-inner">
+    <div class="section-head">
+      <span class="eyebrow">Evaluation feedback</span>
+      <h2>What users said during <em>usability testing</em>.</h2>
+      <p>Responses collected during the System Usability Scale evaluation carried out as part of this project.</p>
+    </div>
+    <div class="row g-4">
+      <div class="col-lg-3 col-md-6">
+        <div class="quote-card">
+          <div class="stars"><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i></div>
+          <blockquote>"Registering a new patient took under two minutes. The form follows the order I already ask questions in."</blockquote>
+          <div class="who"><img src="assets/img/patient-1.jpg" alt=""><div><div class="n">Participant 1</div><div class="r">General Practitioner</div></div></div>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-6">
+        <div class="quote-card">
+          <div class="stars"><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i></div>
+          <blockquote>"Having the laboratory results and the medication list on one screen is the part that saves real time."</blockquote>
+          <div class="who"><img src="assets/img/patient-2.jpg" alt=""><div><div class="n">Participant 2</div><div class="r">Internal Medicine</div></div></div>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-6">
+        <div class="quote-card">
+          <div class="stars"><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-half"></i></div>
+          <blockquote>"The date picker and the image upload are exactly what was missing from our previous system."</blockquote>
+          <div class="who"><img src="assets/img/patient-3.jpg" alt=""><div><div class="n">Participant 3</div><div class="r">Radiology</div></div></div>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-6">
+        <div class="quote-card">
+          <div class="stars"><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i></div>
+          <blockquote>"I can find a patient's history in one search instead of opening three separate applications."</blockquote>
+          <div class="who"><img src="assets/img/patient-4.jpg" alt=""><div><div class="n">Participant 4</div><div class="r">Clinical Informatics</div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CTA ================= -->
+<section class="section" style="background:var(--bs-body-bg)">
+  <div class="section-inner">
+    <div style="background:var(--brand-forest-dark);border-radius:20px;padding:3rem;position:relative;overflow:hidden">
+      <div class="row align-items-center g-4 position-relative" style="z-index:1">
+        <div class="col-lg-8">
+          <h2 style="color:#fff;font-size:1.9rem;margin-bottom:.7rem">Ready to review the system?</h2>
+          <p style="color:rgba(255,255,255,.72);margin:0">Sign in with the demonstration account, or register a new clinician account to explore the full record workflow.</p>
+        </div>
+        <div class="col-lg-4 text-lg-end">
+          <a href="login.html" class="btn btn-custom btn-custom-lime btn-lg">Sign in to MediCare EHR</a>
+        </div>
+      </div>
+      <div style="position:absolute;right:-40px;bottom:-60px;width:220px;height:220px;border-radius:50%;background:rgba(180,241,5,.1)"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FOOTER ================= -->
+<footer class="landing-footer">
+  <div class="section-inner">
+    <div class="row g-4">
+      <div class="col-lg-4 col-md-6">
+        <a class="brand d-flex align-items-center gap-2 mb-3" href="index.html" style="color:#fff;font-weight:800;font-size:1.05rem">
+          <span class="brand-mark"><i class="bi bi-heart-pulse-fill"></i></span> MediCare EHR
+        </a>
+        <p class="fs-sm" style="max-width:320px">An electronic health record system developed as a Health Informatics project. Records, appointments and clinical documentation for the treating physician.</p>
+      </div>
+      <div class="col-lg-2 col-md-6">
+        <h4>System</h4>
+        <ul>
+          <li><a href="dashboard.html">Clinician Dashboard</a></li>
+          <li><a href="patients.html">Patient Records</a></li>
+          <li><a href="appointments.html">Appointments</a></li>
+          <li><a href="reports.html">Reports &amp; Statistics</a></li>
+        </ul>
+      </div>
+      <div class="col-lg-2 col-md-6">
+        <h4>Information</h4>
+        <ul>
+          <li><a href="ehr-info.html">About EHR</a></li>
+          <li><a href="services.html">Capabilities</a></li>
+          <li><a href="about.html">About Us</a></li>
+          <li><a href="sus.html">SUS Evaluation</a></li>
+        </ul>
+      </div>
+      <div class="col-lg-4 col-md-6">
+        <h4>Access</h4>
+        <ul>
+          <li><i class="bi bi-envelope me-2"></i>records@medicare-ehr.example</li>
+          <li><i class="bi bi-telephone me-2"></i>+49 30 4482 0100</li>
+          <li><i class="bi bi-clock me-2"></i>Mon–Fri, 09:00–17:00</li>
+          <li><i class="bi bi-geo-alt me-2"></i>Berlin, Germany</li>
+        </ul>
+        <div class="d-flex gap-2 mt-3">
+          <a href="login.html" class="btn btn-custom btn-custom-lime btn-sm">Sign in</a>
+          <a href="register.html" class="btn btn-outline-light btn-sm" style="border-radius:10px">Register</a>
+        </div>
+      </div>
+    </div>
+    <div class="base d-flex flex-wrap gap-2 justify-content-between">
+      <span>© 2026 MediCare EHR — Health Informatics Project. Built for clinical use in a teaching environment.</span>
+      <span>Records are scoped to the signed-in clinician only.</span>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/js/ui.js"></script>
+<script>
+  const t = document.getElementById('navToggle');
+  const links = document.getElementById('navLinks');
+  t.addEventListener('click', () => {
+    const open = links.classList.toggle('open');
+    t.setAttribute('aria-expanded', open);
+  });
+</script>
+</body>
+</html>

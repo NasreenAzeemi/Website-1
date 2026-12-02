@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About Electronic Health Records — MediCare EHR</title>
+  <link rel="icon" href="assets/img/favicon.png" type="image/png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" defer></script>
+</head>
+<body>
+<header class="landing-nav"><div class="inner">
+  <a class="brand" href="index.html"><span class="brand-mark"><i class="bi bi-heart-pulse-fill"></i></span><span>MediCare <span style="color:var(--brand-forest-medium)">EHR</span></span></a>
+  <nav class="links" id="navLinks">
+    <a href="index.html">Home</a><a href="ehr-info.html" class="active">About EHR</a><a href="services.html">Capabilities</a>
+    <a href="about.html">About Us</a><a href="contact.html">Contact</a>
+  </nav>
+  <div class="d-flex align-items-center gap-2">
+    <a href="login.html" class="btn btn-custom btn-custom-outline d-none d-sm-inline-flex">Sign in</a>
+    <a href="register.html" class="btn btn-custom btn-custom-primary">Register</a>
+    <button class="icon-btn nav-toggle" id="navToggle" aria-label="Toggle navigation"><i class="bi bi-list"></i></button>
+  </div>
+</div></header>
+
+<section class="hero" style="min-height:360px;background-image:url('assets/img/health-data-figure.jpg')">
+  <div class="hero-inner" style="padding:4rem 1.5rem">
+    <span class="eyebrow">Contextual information</span>
+    <h1 style="font-size:2.4rem">What an electronic health record actually is.</h1>
+    <p class="lead" style="margin-bottom:0">Definition, clinical importance, and how these systems are used in practice.</p>
+  </div>
+</section>
+
+<section class="section"><div class="section-inner">
+  <div class="row g-5">
+    <div class="col-lg-8">
+      <h2 style="font-size:1.7rem" id="definition">Definition</h2>
+      <p class="text-muted-soft">An <strong>electronic health record (EHR)</strong> is a digital, longitudinal record of a patient's health information, shared across the clinicians and services involved in that patient's care. It differs from an electronic medical record (EMR), which is normally the digital version of the chart held by a single practice, in that an EHR is designed to follow the patient across organisations and over time.</p>
+
+      <h2 style="font-size:1.7rem;margin-top:2.5rem" id="importance">Why it matters</h2>
+      <p class="text-muted-soft">Health information that is fragmented across separate systems and paper folders produces a specific class of clinical risk: the treating physician makes a decision from an incomplete picture. A shared record addresses this directly.</p>
+      <div class="row g-3 mt-2">
+        <div class="col-md-6"><div class="d-flex gap-3 p-3" style="background:#fff;border:1px solid var(--border-soft);border-radius:12px"><i class="bi bi-shield-check" style="color:var(--brand-forest-medium);font-size:1.3rem"></i><div><strong class="fs-sm">Patient safety</strong><p class="fs-sm text-muted-soft mb-0">Allergy and medication information travels with the patient, so prescribing decisions are made with the full history visible.</p></div></div></div>
+        <div class="col-md-6"><div class="d-flex gap-3 p-3" style="background:#fff;border:1px solid var(--border-soft);border-radius:12px"><i class="bi bi-clock-history" style="color:var(--brand-forest-medium);font-size:1.3rem"></i><div><strong class="fs-sm">Continuity of care</strong><p class="fs-sm text-muted-soft mb-0">Any treating clinician, at any point in the pathway, can reconstruct what has already been done and why.</p></div></div></div>
+        <div class="col-md-6"><div class="d-flex gap-3 p-3" style="background:#fff;border:1px solid var(--border-soft);border-radius:12px"><i class="bi bi-graph-up" style="color:var(--brand-forest-medium);font-size:1.3rem"></i><div><strong class="fs-sm">Population health</strong><p class="fs-sm text-muted-soft mb-0">Aggregate data supports audit, quality improvement, research and public health reporting.</p></div></div></div>
+        <div class="col-md-6"><div class="d-flex gap-3 p-3" style="background:#fff;border:1px solid var(--border-soft);border-radius:12px"><i class="bi bi-person-check" style="color:var(--brand-forest-medium);font-size:1.3rem"></i><div><strong class="fs-sm">Patient involvement</strong><p class="fs-sm text-muted-soft mb-0">Patients can be given access to their own record, which improves understanding and adherence.</p></div></div></div>
+      </div>
+
+      <h2 style="font-size:1.7rem;margin-top:2.5rem" id="usage">How EHR systems are used</h2>
+      <p class="text-muted-soft">In a clinical setting, an EHR is not an archive that is filled in after the fact — it is the working tool of the consultation. A typical encounter runs through the system in a sequence:</p>
+      <ul class="timeline mt-3">
+        <li><div class="t-title">Patient identification</div><div class="t-desc">The clinician finds the patient record and confirms identity against at least two identifiers before any data is reviewed.</div></li>
+        <li><div class="t-title">History review</div><div class="t-desc">Medical history, chronic conditions, current medication and allergies are read before the examination begins.</div></li>
+        <li><div class="t-title">Examination and measurement</div><div class="t-desc">Vital signs and anthropometric measurements are recorded directly into the structured record, with the date of the encounter attached.</div></li>
+        <li><div class="t-title">Investigation</div><div class="t-desc">Laboratory results and imaging are filed against the patient, so the next clinician sees the result and the request that prompted it.</div></li>
+        <li><div class="t-title">Documentation and plan</div><div class="t-desc">Clinical notes record the assessment and the management plan, in language the next reader can act on.</div></li>
+        <li><div class="t-title">Follow-up</div><div class="t-desc">An appointment is scheduled against the record, closing the loop on the encounter.</div></li>
+      </ul>
+
+      <h2 style="font-size:1.7rem;margin-top:2.5rem" id="standards">Development and standards</h2>
+      <p class="text-muted-soft">Modern EHR development is governed by interoperability standards, which allow separate systems to exchange clinical meaning rather than just files. <strong>HL7 FHIR</strong> defines resources such as Patient, Encounter, Observation and MedicationRequest, exposed over a RESTful API. <strong>SNOMED CT</strong> provides the clinical terminology, and <strong>ICD-10</strong> the classification used for diagnosis coding and statistical reporting.</p>
+      <p class="text-muted-soft">This project follows those conventions at the level appropriate to a teaching system: patient data is modelled as a single record with defined clinical domains, and the front end talks to the backend exclusively through a documented, resource-shaped API so that a real interoperability layer could be substituted without redesigning the interface.</p>
+
+      <h2 style="font-size:1.7rem;margin-top:2.5rem" id="confidentiality">Confidentiality and access control</h2>
+      <p class="text-muted-soft">Health data is among the most sensitive categories of personal data. An EHR must restrict access on a need-to-know basis, record who accessed what and when, and support the patient's rights over their own information. In this system, access control is applied at the level of the treating clinician: an authenticated doctor can read and modify only the records in their own patient panel, and no clinical data is displayed before authentication.</p>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card mb-3" style="position:sticky;top:100px">
+        <div class="card-header"><h2 class="card-title">On this page</h2></div>
+        <div class="card-body">
+          <ul style="list-style:none;padding:0;margin:0" class="fs-sm">
+            <li class="mb-2"><a href="#definition">Definition</a></li>
+            <li class="mb-2"><a href="#importance">Why it matters</a></li>
+            <li class="mb-2"><a href="#usage">Clinical use</a></li>
+            <li class="mb-2"><a href="#standards">Standards</a></li>
+            <li class="mb-2"><a href="#confidentiality">Confidentiality</a></li>
+          </ul>
+          <hr>
+          <p class="fs-sm text-muted-soft">Ready to see the system in use?</p>
+          <a href="login.html" class="btn btn-custom btn-custom-primary w-100">Sign in to the demo</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+
+<section class="section" id="domains" style="background:#fff;border-top:1px solid var(--border-soft);border-bottom:1px solid var(--border-soft)">
+  <div class="section-inner">
+    <div class="section-head"><span class="eyebrow">Data model</span>
+      <h2>The nine clinical domains <em>held in every record</em>.</h2>
+      <p>Each record in MediCare EHR is structured around these domains, so clinical information is captured in a predictable place rather than in free text.</p>
+    </div>
+    <div class="row g-3">
+      <div class="col-md-4"><div class="card h-100"><div class="card-body"><i class="bi bi-person-vcard" style="font-size:1.3rem;color:var(--brand-forest-medium)"></i><h3 style="font-size:.95rem;margin:.7rem 0 .4rem">Demographics</h3><p class="fs-sm text-muted-soft mb-0">Name, date of birth, age, sex, blood group, contact details and insurance information.</p></div></div></div>
+      <div class="col-md-4"><div class="card h-100"><div class="card-body"><i class="bi bi-clock-history" style="font-size:1.3rem;color:var(--brand-forest-medium)"></i><h3 style="font-size:.95rem;margin:.7rem 0 .4rem">Medical history</h3><p class="fs-sm text-muted-soft mb-0">Chronic conditions and the longitudinal narrative of the patient's care.</p></div></div></div>
+      <div class="col-md-4"><div class="card h-100"><div class="card-body"><i class="bi bi-capsule" style="font-size:1.3rem;color:var(--brand-forest-medium)"></i><h3 style="font-size:.95rem;margin:.7rem 0 .4rem">Medication and allergies</h3><p class="fs-sm text-muted-soft mb-0">Current drugs with dose and frequency, and known adverse reactions.</p></div></div></div>
+      <div class="col-md-4"><div class="card h-100"><div class="card-body"><i class="bi bi-shield-check" style="font-size:1.3rem;color:var(--brand-forest-medium)"></i><h3 style="font-size:.95rem;margin:.7rem 0 .4rem">Immunisation status</h3><p class="fs-sm text-muted-soft mb-0">Recorded vaccinations held against the patient's record with dates.</p></div></div></div>
+      <div class="col-md-4"><div class="card h-100"><div class="card-body"><i class="bi bi-droplet-half" style="font-size:1.3rem;color:var(--brand-forest-medium)"></i><h3 style="font-size:.95rem;margin:.7rem 0 .4rem">Laboratory test results</h3><p class="fs-sm text-muted-soft mb-0">Haematology, biochemistry and other investigation findings.</p></div></div></div>
+      <div class="col-md-4"><div class="card h-100"><div class="card-body"><i class="bi bi-images" style="font-size:1.3rem;color:var(--brand-forest-medium)"></i><h3 style="font-size:.95rem;margin:.7rem 0 .4rem">Radiology images</h3><p class="fs-sm text-muted-soft mb-0">Imaging filed against the encounter that requested it.</p></div></div></div>
+      <div class="col-md-4"><div class="card h-100"><div class="card-body"><i class="bi bi-activity" style="font-size:1.3rem;color:var(--brand-forest-medium)"></i><h3 style="font-size:.95rem;margin:.7rem 0 .4rem">Vital signs</h3><p class="fs-sm text-muted-soft mb-0">Blood pressure, heart rate, temperature and other measurements.</p></div></div></div>
+      <div class="col-md-4"><div class="card h-100"><div class="card-body"><i class="bi bi-bar-chart" style="font-size:1.3rem;color:var(--brand-forest-medium)"></i><h3 style="font-size:.95rem;margin:.7rem 0 .4rem">Personal statistics</h3><p class="fs-sm text-muted-soft mb-0">Age, height, weight and body mass index tracked over time.</p></div></div></div>
+      <div class="col-md-4"><div class="card h-100"><div class="card-body"><i class="bi bi-receipt" style="font-size:1.3rem;color:var(--brand-forest-medium)"></i><h3 style="font-size:.95rem;margin:.7rem 0 .4rem">Billing information</h3><p class="fs-sm text-muted-soft mb-0">Invoice references, amounts and payment status per record.</p></div></div></div>
+    </div>
+  </div>
+</section>
+
+<footer class="landing-footer"><div class="section-inner">
+  <div class="base d-flex flex-wrap gap-2 justify-content-between">
+    <span>© 2026 MediCare EHR — Health Informatics Project.</span>
+    <span><a href="index.html">Home</a> · <a href="services.html">Capabilities</a> · <a href="contact.html">Contact</a></span>
+  </div>
+</div></footer>
+</body></html>

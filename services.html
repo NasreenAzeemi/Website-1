@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Capabilities — MediCare EHR</title>
+  <link rel="icon" href="assets/img/favicon.png" type="image/png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" defer></script>
+</head>
+<body>
+<header class="landing-nav"><div class="inner">
+  <a class="brand" href="index.html"><span class="brand-mark"><i class="bi bi-heart-pulse-fill"></i></span><span>MediCare <span style="color:var(--brand-forest-medium)">EHR</span></span></a>
+  <nav class="links" id="navLinks">
+    <a href="index.html">Home</a><a href="ehr-info.html">About EHR</a><a href="services.html" class="active">Capabilities</a>
+    <a href="about.html">About Us</a><a href="contact.html">Contact</a>
+  </nav>
+  <div class="d-flex align-items-center gap-2">
+    <a href="login.html" class="btn btn-custom btn-custom-outline d-none d-sm-inline-flex">Sign in</a>
+    <a href="register.html" class="btn btn-custom btn-custom-primary">Register</a>
+    <button class="icon-btn nav-toggle" id="navToggle" aria-label="Toggle navigation"><i class="bi bi-list"></i></button>
+  </div>
+</div></header>
+
+<section class="hero" style="min-height:360px;background-image:url('assets/img/holographic-body.jpg')">
+  <div class="hero-inner" style="padding:4rem 1.5rem">
+    <span class="eyebrow">System capabilities</span>
+    <h1 style="font-size:2.4rem">Everything a treating clinician needs, in one record.</h1>
+    <p class="lead" style="margin-bottom:0">Nine clinical data domains, structured capture, and a workflow that matches the consultation.</p>
+  </div>
+</section>
+
+<section class="section"><div class="section-inner">
+  <div class="section-head">
+    <span class="eyebrow">Clinical modules</span>
+    <h2>The core capabilities of <em>the system</em>.</h2>
+    <p>Each module corresponds to a step in the clinical workflow, and each is backed by the same longitudinal patient record.</p>
+  </div>
+  <div class="row g-4">
+    <div class="col-lg-4 col-md-6"><article class="feature-card">
+      <div class="thumb" style="background-image:url('assets/img/records-folder.jpg')"><span class="tag">Records</span></div>
+      <div class="body"><h3>Patient Records Management</h3><p>Create, read, update and delete complete patient records. Demographics, contact details, insurance and policy information held in a single structured file.</p>
+      <a class="more" href="ehr-info.html#domains">Record structure <i class="bi bi-arrow-right"></i></a></div></article></div>
+    <div class="col-lg-4 col-md-6"><article class="feature-card">
+      <div class="thumb" style="background-image:url('assets/img/ehr-workstation-wide.jpg')"><span class="tag">Scheduling</span></div>
+      <div class="body"><h3>Appointments &amp; Scheduling</h3><p>Book consultations against a patient record with a date-picker, track confirmation status, and mark visits confirmed, completed or cancelled.</p>
+      <a class="more" href="login.html?next=appointments.html">Open scheduling <i class="bi bi-arrow-right"></i></a></div></article></div>
+    <div class="col-lg-4 col-md-6"><article class="feature-card">
+      <div class="thumb" style="background-image:url('assets/img/anatomy-skeleton.jpg')"><span class="tag">Analytics</span></div>
+      <div class="body"><h3>Health Data &amp; Statistics</h3><p>Vital signs, weight, BMI and blood pressure trends tracked per patient, with caseload statistics and condition frequency across your panel.</p>
+      <a class="more" href="login.html?next=reports.html">View analytics <i class="bi bi-arrow-right"></i></a></div></article></div>
+    <div class="col-lg-4 col-md-6"><article class="feature-card">
+      <div class="thumb" style="background-image:url('assets/img/demo-xray-skull.jpg')"><span class="tag">Imaging</span></div>
+      <div class="body"><h3>Radiology &amp; Clinical Imaging</h3><p>Attach X-ray, CT, MRI, ultrasound or clinical photography directly to the patient record, with modality labelling and captioning.</p>
+      <a class="more" href="ehr-info.html#domains">Imaging in the record <i class="bi bi-arrow-right"></i></a></div></article></div>
+    <div class="col-lg-4 col-md-6"><article class="feature-card">
+      <div class="thumb" style="background-image:url('assets/img/clinical-team.jpg')"><span class="tag">Medication</span></div>
+      <div class="body"><h3>Medication &amp; Allergy Records</h3><p>Current medication lists and known allergies stored in the record and visible at the point of prescribing, with chronic condition tracking.</p>
+      <a class="more" href="ehr-info.html#domains">See the clinical domains <i class="bi bi-arrow-right"></i></a></div></article></div>
+    <div class="col-lg-4 col-md-6"><article class="feature-card">
+      <div class="thumb" style="background-image:url('assets/img/security-shield.jpg')"><span class="tag">Access</span></div>
+      <div class="body"><h3>Scoped Clinician Access</h3><p>Registration with email confirmation, secure sign-in with strong-password enforcement, and password reset — with each clinician seeing only their own patients.</p>
+      <a class="more" href="register.html">Register as a clinician <i class="bi bi-arrow-right"></i></a></div></article></div>
+  </div>
+</div></section>
+
+<section class="section" id="domains" style="background:#fff;border-top:1px solid var(--border-soft);border-bottom:1px solid var(--border-soft)">
+  <div class="section-inner">
+    <div class="section-head"><span class="eyebrow">Data captured</span><h2>Clinical domains held in <em>every record</em>.</h2></div>
+    <div class="row g-3">
+      <div class="col-md-4"><div class="d-flex gap-3 p-3"><i class="bi bi-person-vcard" style="color:var(--brand-forest-medium);font-size:1.3rem"></i><div><strong class="fs-sm">Demographics</strong><p class="fs-sm text-muted-soft mb-0">Name, date of birth, age, sex, blood group, contact details and insurance.</p></div></div></div>
+      <div class="col-md-4"><div class="d-flex gap-3 p-3"><i class="bi bi-clock-history" style="color:var(--brand-forest-medium);font-size:1.3rem"></i><div><strong class="fs-sm">Medical history</strong><p class="fs-sm text-muted-soft mb-0">Chronic conditions and longitudinal clinical documentation.</p></div></div></div>
+      <div class="col-md-4"><div class="d-flex gap-3 p-3"><i class="bi bi-capsule" style="color:var(--brand-forest-medium);font-size:1.3rem"></i><div><strong class="fs-sm">Medication &amp; allergies</strong><p class="fs-sm text-muted-soft mb-0">Current drugs with dose and frequency, and known adverse reactions.</p></div></div></div>
+      <div class="col-md-4"><div class="d-flex gap-3 p-3"><i class="bi bi-shield-check" style="color:var(--brand-forest-medium);font-size:1.3rem"></i><div><strong class="fs-sm">Immunisation status</strong><p class="fs-sm text-muted-soft mb-0">Recorded vaccinations with dates held against the patient.</p></div></div></div>
+      <div class="col-md-4"><div class="d-flex gap-3 p-3"><i class="bi bi-droplet-half" style="color:var(--brand-forest-medium);font-size:1.3rem"></i><div><strong class="fs-sm">Laboratory results</strong><p class="fs-sm text-muted-soft mb-0">Haematology, biochemistry and other investigation findings.</p></div></div></div>
+      <div class="col-md-4"><div class="d-flex gap-3 p-3"><i class="bi bi-images" style="color:var(--brand-forest-medium);font-size:1.3rem"></i><div><strong class="fs-sm">Radiology images</strong><p class="fs-sm text-muted-soft mb-0">Imaging attached to the encounter that requested it.</p></div></div></div>
+      <div class="col-md-4"><div class="d-flex gap-3 p-3"><i class="bi bi-activity" style="color:var(--brand-forest-medium);font-size:1.3rem"></i><div><strong class="fs-sm">Vital signs</strong><p class="fs-sm text-muted-soft mb-0">Blood pressure, heart rate, temperature and respiratory measures.</p></div></div></div>
+      <div class="col-md-4"><div class="d-flex gap-3 p-3"><i class="bi bi-bar-chart" style="color:var(--brand-forest-medium);font-size:1.3rem"></i><div><strong class="fs-sm">Personal statistics</strong><p class="fs-sm text-muted-soft mb-0">Age, height, weight and body mass index tracked over time.</p></div></div></div>
+      <div class="col-md-4"><div class="d-flex gap-3 p-3"><i class="bi bi-receipt" style="color:var(--brand-forest-medium);font-size:1.3rem"></i><div><strong class="fs-sm">Billing information</strong><p class="fs-sm text-muted-soft mb-0">Invoice references, amounts and payment status per record.</p></div></div></div>
+    </div>
+  </div>
+</section>
+
+<footer class="landing-footer"><div class="section-inner">
+  <div class="base d-flex flex-wrap gap-2 justify-content-between">
+    <span>© 2026 MediCare EHR — Health Informatics Project.</span>
+    <span><a href="index.html">Home</a> · <a href="about.html">About Us</a> · <a href="contact.html">Contact</a></span>
+  </div>
+</div></footer>
+</body></html>

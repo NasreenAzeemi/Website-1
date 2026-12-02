@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SUS Evaluation — MediCare EHR</title>
+  <link rel="icon" href="assets/img/favicon.png" type="image/png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" defer></script>
+</head>
+<body>
+<main id="pageMain"></main>
+
+<script src="assets/js/api.js"></script>
+<script>
+/* API_ADAPTER_GUARD — fail loudly and clearly if the adapter did not load */
+if (typeof Api === 'undefined') {
+  document.addEventListener('DOMContentLoaded', function () {
+    var box = document.getElementById('alertBox');
+    var msg = 'The application could not start: assets/js/api.js did not load. Check that the file exists next to this page.';
+    if (box) { box.style.display = 'block'; box.innerHTML = '<div class="alert-soft err">' + msg + '</div>'; }
+    else { document.body.insertAdjacentHTML('afterbegin', '<div class="alert-soft err m-3">' + msg + '</div>'); }
+  });
+}
+</script>
+
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/shell.js"></script>
+<script>
+if (Api.requireAuth()) {
+  const root = Shell.page('<div class="text-center py-5 text-muted-soft">Loading your panel…</div>', 'sus');
+  const LABELS = ['Strongly disagree', 'Disagree', 'Neutral', 'Agree', 'Strongly agree'];
+  const QUESTIONS = [
+    'I think that I would like to use this system frequently.',
+    'I found the system unnecessarily complex.',
+    'I thought the system was easy to use.',
+    'I think that I would need the support of a technical person to be able to use this system.',
+    'I found the various functions in this system were well integrated.',
+    'I thought there was too much inconsistency in this system.',
+    'I would imagine that most people would learn to use this system very quickly.',
+    'I found the system very cumbersome to use.',
+    'I felt very confident using the system.',
+    'I needed to learn a lot of things before I could get going with this system.'
+  ];
+
+  root.innerHTML =
+    '<div class="page-head">' +
+      '<div><h1>System Usability Scale evaluation</h1>' +
+      '<p>Usability evaluation of the MediCare EHR information system, using the standard ten-item SUS instrument.</p></div>' +
+      '<div class="d-flex gap-2">' +
+        '<button class="btn btn-custom btn-custom-outline" id="resultsBtn"><i class="bi bi-graph-up me-1"></i> View results</button>' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="row g-3">' +
+      '<div class="col-xl-8">' +
+        '<div class="card mb-3"><div class="card-header">' +
+          '<h2 class="card-title">Clinician usability questionnaire</h2>' +
+          '<p class="card-subtitle">Rate each statement from 1 (strongly disagree) to 5 (strongly agree)</p></div>' +
+          '<div class="card-body"><div id="alertBox" style="display:none"></div>' +
+            '<form id="susForm">' +
+              '<div class="mb-4"><label class="form-label" for="respondent">Your name or participant identifier</label>' +
+                '<input type="text" class="form-control" id="respondent" maxlength="80" placeholder="e.g. Participant 5, or leave blank for an anonymous response"></div>' +
+              QUESTIONS.map((q, i) =>
+                '<div class="sus-item"><div class="q">' + (i + 1) + '. ' + esc(q) + '</div>' +
+                '<div class="sus-scale">' + [1,2,3,4,5].map(v =>
+                  '<label><input type="radio" name="q' + i + '" value="' + v + '"><span>' + v + ' — ' + LABELS[v-1] + '</span></label>').join('') +
+                '</div></div>').join('') +
+              '<div class="d-flex gap-2 justify-content-end mt-4">' +
+                '<button type="reset" class="btn btn-custom btn-custom-outline">Clear answers</button>' +
+                '<button type="submit" class="btn btn-custom btn-custom-primary btn-lg">Submit evaluation</button>' +
+              '</div>' +
+            '</form>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="col-xl-4">' +
+        '<div class="card mb-3"><div class="card-header"><h2 class="card-title">How SUS is scored</h2></div>' +
+          '<div class="card-body fs-sm text-muted-soft">' +
+            '<p>For each of the ten items, the score contribution is:</p>' +
+            '<ul style="padding-left:1.1rem">' +
+              '<li><strong>Odd-numbered items</strong> (1, 3, 5, 7, 9): the scale position minus 1</li>' +
+              '<li><strong>Even-numbered items</strong> (2, 4, 6, 8, 10): 5 minus the scale position</li>' +
+            '</ul>' +
+            '<p>These ten contributions are summed and multiplied by 2.5, giving a score between 0 and 100.</p>' +
+            '<div class="alert-soft info mb-0">A score above 68 is generally considered above average. Above 80 is excellent.</div>' +
+          '</div></div>' +
+        '<div class="card" id="scoreCard" style="display:none"><div class="card-header"><h2 class="card-title">Your result</h2></div>' +
+          '<div class="card-body"><div class="sus-score-box">' +
+            '<div class="num" id="scoreNum">0</div><div class="grade" id="scoreGrade"></div></div>' +
+            '<p class="fs-sm text-muted-soft mt-3 mb-0" id="scoreNote"></p>' +
+          '</div></div>' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="table-shell mt-3" id="resultsSection" style="display:none">' +
+      '<div class="table-toolbar"><div><h2>All responses</h2>' +
+        '<p class="card-subtitle" id="resCount"></p></div>' +
+        '<div id="avgBox"></div></div>' +
+      '<div style="overflow-x:auto"><table class="data-table"><thead><tr>' +
+        '<th>Submitted</th><th>Respondent</th><th>SUS score</th><th>Interpretation</th>' +
+      '</tr></thead><tbody id="resBody"></tbody></table></div>' +
+    '</div>';
+
+  function interpret(score) {
+    if (score >= 85) return ['Excellent', 'pill-active'];
+    if (score >= 68) return ['Above average', 'pill-discharged'];
+    if (score >= 51) return ['Acceptable', 'pill-review'];
+    return ['Needs improvement', 'pill-critical'];
+  }
+
+  document.getElementById('susForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    clearAlert('alertBox');
+    const answers = [];
+    for (let i = 0; i < 10; i++) {
+      const sel = document.querySelector('input[name="q' + i + '"]:checked');
+      if (!sel) { showAlert('alertBox', 'Please answer statement ' + (i + 1) + ' before submitting.', 'err'); return; }
+      answers.push(parseInt(sel.value, 10));
+    }
+    const rec = await Api.submitSus(answers, document.getElementById('respondent').value.trim());
+    showScore(rec.score);
+    toast('Evaluation submitted. Thank you.');
+    this.reset();
+    loadResults();
+  });
+
+  function showScore(score) {
+    const [label] = interpret(score);
+    document.getElementById('scoreCard').style.display = 'block';
+    document.getElementById('scoreNum').textContent = score.toFixed(1);
+    document.getElementById('scoreGrade').textContent = label;
+    document.getElementById('scoreNote').textContent =
+      score >= 68 ? 'This result is above the industry average of 68, indicating good perceived usability.'
+                  : 'This result is below the industry average of 68. Review the participant comments for specific issues.';
+  }
+
+  async function loadResults() {
+    const rows = await Api.listSus();
+    if (!rows.length) return;
+    document.getElementById('resultsSection').style.display = 'block';
+    document.getElementById('resCount').textContent = rows.length + ' response' + (rows.length === 1 ? '' : 's') + ' collected';
+    const avg = rows.reduce((n, r) => n + r.score, 0) / rows.length;
+    document.getElementById('avgBox').innerHTML =
+      '<span class="pill pill-active" style="font-size:.85rem;padding:.4rem .9rem">Mean SUS score: ' + avg.toFixed(1) + '</span>';
+    document.getElementById('resBody').innerHTML = rows.map(r => {
+      const [label, cls] = interpret(r.score);
+      return '<tr><td data-label="Submitted"><span class="fs-sm">' + fmtDate(r.submittedAt) + '</span></td>' +
+        '<td data-label="Respondent"><span class="fs-sm">' + esc(r.respondent || 'Anonymous') + '</span></td>' +
+        '<td data-label="SUS score"><span class="fs-sm" style="font-weight:700">' + r.score.toFixed(1) + '</span></td>' +
+        '<td data-label="Interpretation"><span class="pill ' + cls + '">' + label + '</span></td></tr>';
+    }).join('');
+  }
+
+  document.getElementById('resultsBtn').addEventListener('click', () => {
+    const sec = document.getElementById('resultsSection');
+    if (sec.style.display === 'none') { loadResults(); }
+    else { sec.style.display = 'none'; return; }
+    sec.scrollIntoView({ behavior: 'smooth' });
+  });
+
+  loadResults();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in — MediCare EHR</title>
+  <link rel="icon" href="assets/img/favicon.png" type="image/png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" defer></script>
+</head>
+<body>
+
+<div class="auth-wrap">
+  <aside class="auth-aside" style="background-image:url('assets/img/hospital-corridor.jpg')">
+    <a class="d-flex align-items-center gap-2" href="index.html" style="color:#fff;font-weight:800;font-size:1.05rem">
+      <span class="brand-mark"><i class="bi bi-heart-pulse-fill"></i></span> MediCare EHR
+    </a>
+    <div>
+      <h2>Secure access to your patient records.</h2>
+      <p class="mt-3 mb-0">Sign in to review your patient panel, document encounters, upload clinical imaging and manage appointments. Each clinician sees only the records they are responsible for.</p>
+    </div>
+    <p class="fs-xs mb-0" style="color:rgba(255,255,255,.55)">Authentication is required before any patient data is displayed.</p>
+  </aside>
+
+  <main class="auth-main">
+    <div class="auth-card">
+      <a class="d-flex d-lg-none align-items-center gap-2 mb-4" href="index.html" style="color:var(--brand-forest-dark);font-weight:800">
+        <span class="brand-mark"><i class="bi bi-heart-pulse-fill"></i></span> MediCare EHR
+      </a>
+
+      <div class="card">
+        <div class="card-body">
+          <h1 style="font-size:1.5rem;margin-bottom:.3rem">Clinician sign in</h1>
+          <p class="text-muted-soft fs-sm mb-4">Use your registered username or email address to continue.</p>
+
+          <div id="alertBox" style="display:none"></div>
+
+          <form id="loginForm" novalidate>
+            <div class="mb-3">
+              <label class="form-label" for="username">Username or email address</label>
+              <input type="text" class="form-control" id="username" name="username" autocomplete="username" placeholder="doctor" value="doctor" maxlength="120" required>
+            </div>
+
+            <div class="mb-2">
+              <div class="d-flex justify-content-between align-items-center">
+                <label class="form-label mb-0" for="password">Password</label>
+                <a href="forgot-password.html" class="fs-xs" style="font-weight:600">Forgot password?</a>
+              </div>
+              <div class="position-relative">
+                <input type="password" class="form-control mt-2" id="password" name="password" autocomplete="current-password" placeholder="Enter your password" value="Clinic@2026" maxlength="128" required>
+              </div>
+            </div>
+
+            <div class="form-check my-3">
+              <input class="form-check-input" type="checkbox" id="remember" name="remember" checked>
+              <label class="form-check-label" for="remember">Keep me signed in on this device</label>
+            </div>
+
+            <button type="submit" class="btn btn-custom btn-custom-primary w-100">Sign in to dashboard</button>
+          </form>
+
+          <p class="text-center fs-sm mt-4 mb-0">
+            Don't have an account? <a href="register.html" style="font-weight:700">Register as a clinician</a>
+          </p>
+          <p class="text-center fs-xs mt-3 mb-0"><a href="index.html" id="backHome" style="font-weight:600">← Back to the website</a></p>
+        </div>
+      </div>
+
+      <p class="text-center fs-xs text-muted-soft mt-3 mb-0">
+        Demonstration account — username <strong>doctor</strong>, password <strong>Clinic@2026</strong>
+      </p>
+    </div>
+  </main>
+</div>
+
+<script src="assets/js/api.js"></script>
+<script>
+/* API_ADAPTER_GUARD — fail loudly and clearly if the adapter did not load */
+if (typeof Api === 'undefined') {
+  document.addEventListener('DOMContentLoaded', function () {
+    var box = document.getElementById('alertBox');
+    var msg = 'The application could not start: assets/js/api.js did not load. Check that the file exists next to this page.';
+    if (box) { box.style.display = 'block'; box.innerHTML = '<div class="alert-soft err">' + msg + '</div>'; }
+    else { document.body.insertAdjacentHTML('afterbegin', '<div class="alert-soft err m-3">' + msg + '</div>'); }
+  });
+}
+</script>
+
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/auth.js"></script>
+<script>
+  const form = document.getElementById('loginForm');
+  form.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    clearAlert('alertBox');
+    const u = document.getElementById('username').value.trim();
+    const p = document.getElementById('password').value;
+
+    if (!u) { showAlert('alertBox', 'Please enter your username or email address.', 'err'); return; }
+    if (!p) { showAlert('alertBox', 'Please enter your password.', 'err'); return; }
+
+    const btn = form.querySelector('button[type=submit]');
+    btn.disabled = true;
+    btn.textContent = 'Signing in…';
+    try {
+      await Api.login(u, p, document.getElementById('remember').checked);
+      toast('Signed in successfully. Opening your dashboard.');
+      const next = new URLSearchParams(location.search).get('next');
+      const ALLOWED = ['dashboard.html','patients.html','patient-form.html','appointments.html','billing.html','reports.html','sus.html','profile.html'];
+      window.location.href = ALLOWED.indexOf(next) > -1 ? next : 'dashboard.html';
+    } catch (err) {
+      if (err && err.code === 'unverified') {
+        // hand the pending confirmation to the confirmation page (simulated e-mail link)
+        sessionStorage.setItem('pendingVerify', err.verifyToken);
+        sessionStorage.setItem('pendingEmail', err.email || '');
+        document.getElementById('alertBox').style.display = 'block';
+        document.getElementById('alertBox').innerHTML = '<div class="alert-soft warn">Please confirm your email address before signing in. ' +
+          '<a href="verify-email.html" style="font-weight:700">Open the confirmation page</a></div>';
+        btn.disabled = false;
+        btn.textContent = 'Sign in to dashboard';
+        return;
+      }
+      const m = String(err && err.message ? err.message : err);
+      const friendly = /fetch|network|load|undefined|API/i.test(m)
+        ? 'Could not reach the system. Check that you are online, then reload the page and try again.'
+        : m;
+      showAlert('alertBox', friendly, 'err');
+      btn.disabled = false;
+      btn.textContent = 'Sign in to dashboard';
+    }
+  });
+</script>
+</body>
+</html>

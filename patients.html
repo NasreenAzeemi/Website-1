@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Patient Records — MediCare EHR</title>
+  <link rel="icon" href="assets/img/favicon.png" type="image/png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" defer></script>
+</head>
+<body>
+<main id="pageMain"></main>
+
+<script src="assets/js/api.js"></script>
+<script>
+/* API_ADAPTER_GUARD — fail loudly and clearly if the adapter did not load */
+if (typeof Api === 'undefined') {
+  document.addEventListener('DOMContentLoaded', function () {
+    var box = document.getElementById('alertBox');
+    var msg = 'The application could not start: assets/js/api.js did not load. Check that the file exists next to this page.';
+    if (box) { box.style.display = 'block'; box.innerHTML = '<div class="alert-soft err">' + msg + '</div>'; }
+    else { document.body.insertAdjacentHTML('afterbegin', '<div class="alert-soft err m-3">' + msg + '</div>'); }
+  });
+}
+</script>
+
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/shell.js"></script>
+<script>
+if (Api.requireAuth()) {
+  const root = Shell.page('<div class="text-center py-5 text-muted-soft">Loading your panel…</div>', 'patients');
+  let all = [];
+
+  root.innerHTML =
+    '<div class="page-head">' +
+      '<div><h1>Patient records</h1><p>Records assigned to you. Each clinician sees only their own patient panel.</p></div>' +
+      '<a href="patient-form.html" class="btn btn-custom btn-custom-lime"><i class="bi bi-person-plus me-1"></i> Register patient</a>' +
+    '</div>' +
+    '<div id="alertBox" style="display:none"></div>' +
+    '<div class="table-shell">' +
+      '<div class="table-toolbar">' +
+        '<div>' +
+          '<h2>All records</h2>' +
+          '<p class="card-subtitle" id="countLine">Loading…</p>' +
+        '</div>' +
+        '<div class="d-flex flex-wrap gap-2 align-items-center">' +
+          '<label class="topbar-search" style="max-width:260px"><i class="bi bi-search text-muted-soft"></i>' +
+            '<input type="search" id="search" maxlength="80" placeholder="Search name, condition or record no." aria-label="Search records"></label>' +
+          '<select class="form-select" id="statusFilter" style="width:auto" aria-label="Filter by status">' +
+            '<option value="">All statuses</option>' +
+            '<option value="active">Active</option>' +
+            '<option value="review">Under review</option>' +
+            '<option value="critical">Critical</option>' +
+            '<option value="discharged">Discharged</option>' +
+          '</select>' +
+          '<button class="btn btn-custom btn-custom-outline btn-sm" id="exportBtn"><i class="bi bi-download me-1"></i> Export CSV</button>' +
+        '</div>' +
+      '</div>' +
+      '<div style="overflow-x:auto"><table class="data-table">' +
+        '<thead><tr><th>Patient</th><th>Record no.</th><th>Sex</th><th>Blood group</th><th>Primary condition</th><th>Images</th><th>Status</th><th></th></tr></thead>' +
+        '<tbody id="tbody"></tbody>' +
+      '</table></div>' +
+    '</div>' +
+
+    '<div class="modal fade" id="delModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered">' +
+      '<div class="modal-content" style="border-radius:14px;border:1px solid var(--border-soft)">' +
+        '<div class="modal-header" style="border-bottom:1px solid var(--border-soft)"><h2 class="modal-title" style="font-size:1.1rem">Delete patient record</h2></div>' +
+        '<div class="modal-body"><p class="mb-0" id="delText">This action cannot be undone.</p></div>' +
+        '<div class="modal-footer" style="border-top:1px solid var(--border-soft)">' +
+          '<button class="btn btn-custom btn-custom-outline" data-bs-dismiss="modal">Cancel</button>' +
+          '<button class="btn btn-danger-soft" id="delConfirm">Delete record</button>' +
+        '</div>' +
+      '</div></div></div>';
+
+  const tbody = document.getElementById('tbody');
+  let pendingDelete = null;
+
+  function render() {
+    const q = document.getElementById('search').value.trim().toLowerCase();
+    const st = document.getElementById('statusFilter').value;
+    // every word typed must match somewhere in the record, so "rahman ayesha", "aye" and "asthma chen" all work
+    const words = q.split(/\s+/).filter(Boolean);
+    const rows = all.filter(p => {
+      const hay = [p.firstName, p.lastName, p.id, p.bloodGroup, (p.chronicConditions || []).join(' ')].join(' ').toLowerCase();
+      return words.every(w => hay.indexOf(w) > -1) && (!st || p.status === st);
+    });
+
+    document.getElementById('countLine').textContent =
+      'Showing ' + rows.length + ' of ' + all.length + ' records in your panel';
+
+    if (!rows.length) {
+      tbody.innerHTML = all.length
+        ? '<tr><td colspan="8"><div class="empty-state"><i class="bi bi-folder2-open empty-state-icon"></i>' +
+          '<h3 style="font-size:1rem">No records match your search</h3>' +
+          '<p class="text-muted-soft fs-sm">Try a different name or clear the filters.</p>' +
+          '<button type="button" class="btn btn-custom btn-custom-outline btn-sm mt-2" id="clearFilters">Clear search and filters</button></div></td></tr>'
+        : '<tr><td colspan="8"><div class="empty-state"><i class="bi bi-folder2-open empty-state-icon"></i>' +
+          '<h3 style="font-size:1rem">No patient records yet</h3>' +
+          '<p class="text-muted-soft fs-sm">Records you register will appear here.</p>' +
+          '<a href="patient-form.html" class="btn btn-custom btn-custom-primary btn-sm mt-2">Register a new patient</a></div></td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = rows.map((p, i) => {
+      const nm = esc(p.firstName + ' ' + p.lastName);
+      return '<tr>' +
+        '<td data-label="Patient"><div class="cell-user">' + patientAvatar(p, 36) +
+          '<div><div class="name">' + esc(p.firstName + ' ' + p.lastName) + '</div>' +
+          '<div class="meta">' + ageFrom(p.dob) + ' • ' + esc(p.phone) + '</div></div></div></td>' +
+        '<td data-label="Record no."><span class="fs-xs" style="font-family:monospace">' + esc(p.id.slice(-8).toUpperCase()) + '</span></td>' +
+        '<td data-label="Sex"><span class="fs-sm">' + esc(p.sex || '—') + '</span></td>' +
+        '<td data-label="Blood group"><span class="pill pill-outline">' + esc(p.bloodGroup || '—') + '</span></td>' +
+        '<td data-label="Primary condition"><span class="fs-sm">' + esc((p.chronicConditions || [])[0] || 'None recorded') + '</span></td>' +
+        '<td data-label="Images"><span class="fs-sm">' + ((p.images || []).length || '—') + '</span></td>' +
+        '<td data-label="Status">' + statusPill(p.status) + '</td>' +
+        '<td data-label="Actions"><div class="row-actions">' +
+          '<a href="patient-view.html?id=' + encodeURIComponent(p.id) + '" title="View record" aria-label="View record for ' + nm + '"><i class="bi bi-eye"></i></a>' +
+          '<a href="patient-form.html?id=' + encodeURIComponent(p.id) + '" title="Edit record" aria-label="Edit record for ' + nm + '"><i class="bi bi-pencil"></i></a>' +
+          '<button class="act-del" data-del="' + esc(p.id) + '" title="Delete record" aria-label="Delete record for ' + nm + '"><i class="bi bi-trash"></i></button>' +
+        '</div></td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  document.getElementById('search').addEventListener('input', render);
+  document.getElementById('statusFilter').addEventListener('change', render);
+
+  function applySearch(v) { document.getElementById('search').value = v; render(); }
+  window.onGlobalSearch = function (v) { applySearch(v); };          // topbar search filters this table live
+  tbody.addEventListener('click', e => {
+    if (e.target.closest('#clearFilters')) {
+      document.getElementById('statusFilter').value = '';
+      applySearch(''); const g = document.getElementById('globalSearch'); if (g) g.value = '';
+      return;
+    }
+    const btn = e.target.closest('[data-del]');
+    if (!btn) return;
+    const p = all.find(x => x.id === btn.dataset.del);
+    if (!p) return;
+    pendingDelete = p.id;
+    document.getElementById('delText').innerHTML =
+      'You are about to permanently delete the record for <strong>' + esc(p.firstName + ' ' + p.lastName) + '</strong>. ' +
+      'All clinical data, uploaded images and scheduled appointments for this patient will be removed. Invoices already issued stay in the billing ledger. This action cannot be undone.';
+    new bootstrap.Modal(document.getElementById('delModal')).show();
+  });
+
+  document.getElementById('delConfirm').addEventListener('click', async function () {
+    if (!pendingDelete || this.disabled) return;
+    this.disabled = true;                                   // one click, one deletion
+    try {
+      await Api.deletePatient(pendingDelete);
+      all = all.filter(x => x.id !== pendingDelete);
+      pendingDelete = null;
+      bootstrap.Modal.getInstance(document.getElementById('delModal')).hide();
+      toast('Patient record deleted.');
+      render();
+    } catch (err) {
+      bootstrap.Modal.getInstance(document.getElementById('delModal')).hide();
+      showAlert('alertBox', err.message, 'err');
+    }
+    this.disabled = false;
+  });
+
+  document.getElementById('exportBtn').addEventListener('click', () => {
+    const head = ['Record no.', 'First name', 'Last name', 'Date of birth', 'Sex', 'Blood group', 'Phone', 'Status'];
+    const lines = [head.join(',')].concat(all.map(p => [
+      p.id, p.firstName, p.lastName, p.dob, p.sex, p.bloodGroup, p.phone, p.status
+    ].map(csvCell).join(',')));
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'medicare-ehr-patient-panel.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast('Patient panel exported.');
+  });
+
+  const initialQ = new URLSearchParams(location.search).get('q');
+  if (initialQ) { document.getElementById('search').value = initialQ; const g = document.getElementById('globalSearch'); if (g) g.value = initialQ; }
+  Api.listPatients().then(data => { all = data; render(); })
+    .catch(e => { root.innerHTML = '<div class="alert-soft err">' + esc(e.message) + '</div>'; });
+}
+</script>
+</body>
+</html>

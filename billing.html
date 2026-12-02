@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Billing &amp; Invoices — MediCare EHR</title>
+  <link rel="icon" href="assets/img/favicon.png" type="image/png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" defer></script>
+</head>
+<body>
+<main id="pageMain"></main>
+
+<script src="assets/js/api.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/shell.js"></script>
+<script src="assets/js/auth.js"></script>
+<script>
+if (Api.requireAuth()) {
+  const root = Shell.page('<div class="text-center py-5 text-muted-soft">Loading billing ledger…</div>', 'billing');
+
+  let invoices = [], patients = [];
+
+  function money(n, cur) {
+    return (Number(n) || 0).toFixed(2) + ' ' + (cur || 'EUR');
+  }
+  function invoiceTotal(inv) {
+    return (inv.items || []).reduce(function (n, it) { return n + (Number(it.qty) || 0) * (Number(it.unit) || 0); }, 0);
+  }
+  function billPill(s) {
+    var m = { Paid: 'pill-active', Unpaid: 'pill-review', Overdue: 'pill-critical' };
+    return '<span class="pill ' + (m[s] || 'pill-neutral') + '">' + esc(s) + '</span>';
+  }
+  // Overdue is derived from the due date: an unpaid invoice past its due date is overdue
+  function st(inv) { return Api.invoiceStatus(inv); }
+  var pendingDelete = null;
+  var initialQ = new URLSearchParams(location.search).get('q') || '';
+
+  function render() {
+    var t = invoices.reduce(function (acc, r) {
+      var amt = invoiceTotal(r);
+      acc.total += amt;
+      if (st(r) === 'Paid') acc.paid += amt;
+      else if (st(r) === 'Overdue') acc.overdue += amt;
+      else acc.unpaid += amt;
+      return acc;
+    }, { total: 0, paid: 0, unpaid: 0, overdue: 0 });
+    // keep what the user typed / chose when the page is redrawn after an action
+    var keepQ = document.getElementById('billSearch') ? document.getElementById('billSearch').value : initialQ;
+    var keepF = document.getElementById('billFilter') ? document.getElementById('billFilter').value : '';
+
+    root.innerHTML =
+      '<div class="page-head">' +
+        '<div><h1>Billing &amp; invoices</h1>' +
+        '<p>Invoices raised against records in your patient panel.</p></div>' +
+        '<button class="btn btn-custom btn-custom-lime" id="newInvoice"><i class="bi bi-receipt me-1"></i> Raise an invoice</button>' +
+      '</div>' +
+      '<div id="alertBox" style="display:none"></div>' +
+
+      '<div class="row g-3 mb-3">' +
+        '<div class="col-lg-3 col-6"><div class="card card-stat-hero"><div class="card-body">' +
+          '<div class="stat-label">Total billed</div><div class="stat-value" style="font-size:1.35rem">' + money(t.total) + '</div>' +
+          '<div class="trend-badge trend-up"><i class="bi bi-receipt"></i> ' + invoices.length + ' invoices</div>' +
+        '</div></div></div>' +
+        '<div class="col-lg-3 col-6"><div class="card"><div class="card-body">' +
+          '<div class="stat-label">Paid</div><div class="stat-value" style="font-size:1.35rem">' + money(t.paid) + '</div>' +
+          '<div class="trend-badge trend-up"><i class="bi bi-check-circle"></i> Settled</div>' +
+        '</div></div></div>' +
+        '<div class="col-lg-3 col-6"><div class="card"><div class="card-body">' +
+          '<div class="stat-label">Outstanding</div><div class="stat-value" style="font-size:1.35rem">' + money(t.unpaid) + '</div>' +
+          '<div class="trend-badge" style="background:#FFF4DE;color:#9A6A00"><i class="bi bi-hourglass"></i> Awaiting payment</div>' +
+        '</div></div></div>' +
+        '<div class="col-lg-3 col-6"><div class="card"><div class="card-body">' +
+          '<div class="stat-label">Overdue</div><div class="stat-value" style="font-size:1.35rem">' + money(t.overdue) + '</div>' +
+          '<div class="trend-badge trend-down"><i class="bi bi-exclamation-triangle"></i> Past due date</div>' +
+        '</div></div></div>' +
+      '</div>' +
+
+      '<div class="table-shell">' +
+        '<div class="table-toolbar">' +
+          '<div><h2>Invoice ledger</h2><p class="card-subtitle" id="countLine"></p></div>' +
+          '<div class="d-flex gap-2 flex-wrap">' +
+            '<label class="topbar-search" style="max-width:240px"><i class="bi bi-search text-muted-soft"></i>' +
+              '<input type="search" id="billSearch" maxlength="80" placeholder="Search invoice or patient" aria-label="Search invoices"></label>' +
+            '<select class="form-select" id="billFilter" style="width:auto" aria-label="Filter by status">' +
+              '<option value="">All statuses</option><option>Paid</option><option>Unpaid</option><option>Overdue</option></select>' +
+            '<button class="btn btn-custom btn-custom-outline btn-sm" id="billExport"><i class="bi bi-download me-1"></i> Export CSV</button>' +
+          '</div>' +
+        '</div>' +
+        '<div style="overflow-x:auto"><table class="data-table"><thead><tr>' +
+          '<th>Invoice</th><th>Patient</th><th>Issued</th><th>Due</th><th>Amount</th><th>Status</th><th></th>' +
+        '</tr></thead><tbody id="billBody"></tbody></table></div>' +
+      '</div>' +
+
+      '<div class="modal fade" id="invModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-lg">' +
+        '<div class="modal-content" style="border-radius:14px;border:1px solid var(--border-soft)">' +
+          '<div class="modal-header" style="border-bottom:1px solid var(--border-soft)">' +
+            '<h2 class="modal-title" style="font-size:1.1rem">Raise an invoice</h2></div>' +
+          '<div class="modal-body"><div id="modalAlert" style="display:none"></div>' +
+            '<div class="row g-3 mb-3">' +
+              '<div class="col-md-6"><label class="form-label" for="invPatient">Patient *</label>' +
+                '<select class="form-select" id="invPatient" required></select></div>' +
+              '<div class="col-md-3"><label class="form-label" for="invIssued">Date issued *</label>' +
+                '<input type="text" class="form-control datepicker" id="invIssued" placeholder="Select date"></div>' +
+              '<div class="col-md-3"><label class="form-label" for="invDue">Payment due *</label>' +
+                '<input type="text" class="form-control datepicker" id="invDue" placeholder="Select date"></div>' +
+            '</div>' +
+            '<label class="form-label d-block">Chargeable items</label>' +
+            '<div id="itemsBox"></div>' +
+            '<button type="button" class="btn btn-custom btn-custom-outline btn-sm" id="addItem"><i class="bi bi-plus-lg me-1"></i> Add another item</button>' +
+            '<div class="d-flex justify-content-between align-items-center mt-3 pt-3" style="border-top:1px solid var(--border-soft)">' +
+              '<span class="fs-sm text-muted-soft">Invoice total</span>' +
+              '<span id="invTotal" style="font-size:1.25rem;font-weight:800">0.00 EUR</span></div>' +
+          '</div>' +
+          '<div class="modal-footer" style="border-top:1px solid var(--border-soft)">' +
+            '<button class="btn btn-custom btn-custom-outline" data-bs-dismiss="modal">Cancel</button>' +
+            '<button class="btn btn-custom btn-custom-primary" id="invSave">Create invoice</button>' +
+          '</div>' +
+        '</div></div></div>' +
+      '<div class="modal fade" id="delInvModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered">' +
+        '<div class="modal-content" style="border-radius:14px;border:1px solid var(--border-soft)">' +
+          '<div class="modal-header" style="border-bottom:1px solid var(--border-soft)"><h2 class="modal-title" style="font-size:1.1rem">Delete invoice</h2></div>' +
+          '<div class="modal-body"><p class="mb-0" id="delInvText"></p></div>' +
+          '<div class="modal-footer" style="border-top:1px solid var(--border-soft)">' +
+            '<button class="btn btn-custom btn-custom-outline" data-bs-dismiss="modal">Keep invoice</button>' +
+            '<button class="btn btn-danger-soft" id="delInvConfirm">Delete invoice</button>' +
+          '</div></div></div></div>';
+    wire();
+    document.getElementById('billSearch').value = keepQ;
+    document.getElementById('billFilter').value = keepF;
+    draw();
+  }
+
+  function draw() {
+    var q = (document.getElementById('billSearch').value || '').trim().toLowerCase();
+    var stf = document.getElementById('billFilter').value;
+    var words = q.split(/\s+/).filter(Boolean);
+    var rows = invoices.filter(function (r) {
+      var hay = (r.invoiceNo + ' ' + (r.patientName || '') + ' ' + st(r)).toLowerCase();
+      return words.every(function (w) { return hay.indexOf(w) > -1; }) && (!stf || st(r) === stf);
+    });
+    document.getElementById('countLine').textContent = 'Showing ' + rows.length + ' of ' + invoices.length + ' invoices';
+
+    if (!rows.length) {
+      document.getElementById('billBody').innerHTML =
+        '<tr><td colspan="7"><div class="empty-state"><i class="bi bi-receipt-cutoff empty-state-icon"></i>' +
+        '<h3 style="font-size:1rem">' + (invoices.length ? 'No invoices match' : 'No invoices yet') + '</h3>' +
+        '<p class="text-muted-soft fs-sm">' + (invoices.length ? 'Try a different search or clear the status filter.' : 'Raise an invoice to see it listed here.') + '</p></div></td></tr>';
+      return;
+    }
+
+    document.getElementById('billBody').innerHTML = rows.map(function (r) {
+      return '<tr>' +
+        '<td data-label="Invoice"><span class="fs-sm" style="font-family:monospace;font-weight:600">' + esc(r.invoiceNo) + '</span></td>' +
+        '<td data-label="Patient"><span class="fs-sm" style="font-weight:600">' + esc(r.patientName || '—') + '</span></td>' +
+        '<td data-label="Issued"><span class="fs-sm">' + fmtDate(r.issued) + '</span></td>' +
+        '<td data-label="Due"><span class="fs-sm">' + fmtDate(r.due) + '</span></td>' +
+        '<td data-label="Amount"><span class="fs-sm" style="font-weight:700">' + money(invoiceTotal(r), r.currency) + '</span></td>' +
+        '<td data-label="Status">' + billPill(st(r)) + '</td>' +
+        '<td data-label="Actions"><div class="row-actions">' +
+          (st(r) !== 'Paid' ? '<button title="Mark as paid" aria-label="Mark invoice ' + esc(r.invoiceNo) + ' as paid" data-paid="' + esc(r.id) + '"><i class="bi bi-check2-circle"></i></button>' : '') +
+          (patients.some(function (p) { return p.id === r.patientId; })
+            ? '<a href="patient-view.html?id=' + encodeURIComponent(r.patientId) + '" title="Open patient record" aria-label="Open patient record for ' + esc(r.patientName || '') + '"><i class="bi bi-person-lines-fill"></i></a>' : '') +
+          '<button class="act-del" title="Delete invoice" aria-label="Delete invoice ' + esc(r.invoiceNo) + '" data-del="' + esc(r.id) + '"><i class="bi bi-trash"></i></button>' +
+        '</div></td></tr>';
+    }).join('');
+  }
+
+  function itemRow(idx, item) {
+    var codes = ['G-001','L-214','I-330','V-100','E-050'];
+    var it = item || { code: 'G-001', description: 'General consultation, 20 minutes', qty: 1, unit: 62.00 };
+    return '<div class="row g-2 mb-2 item-row">' +
+      '<div class="col-md-3"><input type="text" class="form-control" value="' + esc(it.code) + '" maxlength="20" placeholder="Code" aria-label="Item code" data-f="code"></div>' +
+      '<div class="col-md-5"><input type="text" class="form-control" value="' + esc(it.description) + '" maxlength="120" placeholder="Description" aria-label="Item description" data-f="description"></div>' +
+      '<div class="col-md-1"><input type="number" class="form-control" value="' + esc(it.qty) + '" min="1" max="999" step="1" aria-label="Quantity" data-f="qty"></div>' +
+      '<div class="col-md-2"><input type="number" class="form-control" value="' + esc(it.unit) + '" min="0" max="100000" step="0.01" aria-label="Unit price in euro" data-f="unit"></div>' +
+      '<div class="col-md-1"><button type="button" class="btn btn-danger-soft w-100" aria-label="Remove this item" data-rm="' + idx + '"><i class="bi bi-x-lg"></i></button></div>' +
+    '</div>';
+  }
+
+  function refreshTotal() {
+    var sum = $$('.item-row').reduce(function (n, row) {
+      var qty = parseFloat(row.querySelector('[data-f=qty]').value) || 0;
+      var unit = parseFloat(row.querySelector('[data-f=unit]').value) || 0;
+      return n + qty * unit;
+    }, 0);
+    var el = document.getElementById('invTotal');
+    if (el) el.textContent = money(sum);
+  }
+
+  function wire() {
+    document.getElementById('billSearch').addEventListener('input', draw);
+    document.getElementById('billFilter').addEventListener('change', draw);
+    window.onGlobalSearch = function (v) { document.getElementById('billSearch').value = v; draw(); };
+    document.getElementById('billBody').addEventListener('click', async function (e) {
+      var paid = e.target.closest('[data-paid]');
+      if (paid && !paid.disabled) {
+        paid.disabled = true;
+        try {
+          var updated = await Api.updateInvoice(paid.dataset.paid, { status: 'Paid' });
+          invoices = invoices.map(function (r) { return r.id === updated.id ? updated : r; });
+          toast('Invoice ' + updated.invoiceNo + ' marked as paid.');
+        } catch (err) { showAlert('alertBox', err.message, 'err'); }
+        render(); return;
+      }
+      var del = e.target.closest('[data-del]');
+      if (del) {
+        var inv = invoices.filter(function (r) { return r.id === del.dataset.del; })[0];
+        if (!inv) return;
+        pendingDelete = inv.id;
+        document.getElementById('delInvText').innerHTML = 'Permanently delete invoice <strong>' + esc(inv.invoiceNo) + '</strong> for ' +
+          esc(inv.patientName || 'this patient') + ' (' + money(invoiceTotal(inv), inv.currency) + ')? This cannot be undone.';
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('delInvModal')).show();
+      }
+    });
+    document.getElementById('delInvConfirm').addEventListener('click', async function () {
+      if (!pendingDelete || this.disabled) return;
+      this.disabled = true;
+      try {
+        await Api.deleteInvoice(pendingDelete);
+        invoices = invoices.filter(function (r) { return r.id !== pendingDelete; });
+        toast('Invoice deleted.');
+      } catch (err) { showAlert('alertBox', err.message, 'err'); }
+      pendingDelete = null;
+      bootstrap.Modal.getOrCreateInstance(document.getElementById('delInvModal')).hide();
+      this.disabled = false;
+      render();
+    });
+    document.getElementById('billExport').addEventListener('click', function () {
+      var head = ['Invoice', 'Patient', 'Issued', 'Due', 'Amount', 'Currency', 'Status'];
+      var lines = [head.join(',')].concat(invoices.map(function (r) {
+        return [r.invoiceNo, r.patientName, r.issued, r.due, invoiceTotal(r).toFixed(2), r.currency, st(r)].map(csvCell).join(',');
+      }));
+      var blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'medicare-ehr-invoices.csv';
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+      toast('Invoice ledger exported.');
+    });
+    document.getElementById('newInvoice').addEventListener('click', function () {
+      var sorted = patients.slice().sort(function (x, y) { return (x.lastName + x.firstName).localeCompare(y.lastName + y.firstName); });
+      document.getElementById('invPatient').innerHTML = sorted.length
+        ? '<option value="">Select a patient…</option>' + sorted.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.lastName + ', ' + p.firstName) + '</option>'; }).join('')
+        : '<option value="">No patients yet</option>';
+      document.getElementById('invSave').disabled = !sorted.length;
+      document.getElementById('itemsBox').innerHTML = itemRow(0);
+      clearAlert('modalAlert');
+      if (!sorted.length) showAlert('modalAlert', 'Register a patient first — an invoice must be raised against a patient record.', 'warn');
+      initDatepickers();
+      var d30 = new Date(); d30.setDate(d30.getDate() + 30);
+      resetDatepicker(document.getElementById('invIssued'), todayLocal());
+      resetDatepicker(document.getElementById('invDue'), d30.getFullYear() + '-' + String(d30.getMonth() + 1).padStart(2, '0') + '-' + String(d30.getDate()).padStart(2, '0'));
+      bootstrap.Modal.getOrCreateInstance(document.getElementById('invModal')).show();
+      refreshTotal();
+    });
+    document.getElementById('addItem').addEventListener('click', function () {
+      var n = $$('.item-row').length;
+      if (n >= 20) return showAlert('modalAlert', 'An invoice can hold at most 20 items.', 'err');
+      document.getElementById('itemsBox').insertAdjacentHTML('beforeend', itemRow(n));
+      refreshTotal();
+    });
+    document.getElementById('itemsBox').addEventListener('input', refreshTotal);
+    document.getElementById('itemsBox').addEventListener('click', function (e) {
+      var rm = e.target.closest('[data-rm]');
+      if (rm && $$('.item-row').length > 1) { rm.closest('.item-row').remove(); refreshTotal(); }
+    });
+    document.getElementById('invSave').addEventListener('click', async function () {
+      if (this.disabled) return;
+      clearAlert('modalAlert');
+      var pid = document.getElementById('invPatient').value;
+      var issued = document.getElementById('invIssued').value;
+      var due = document.getElementById('invDue').value;
+      if (!pid) return showAlert('modalAlert', 'Please select the patient.', 'err');
+      if (!issued) return showAlert('modalAlert', 'Please select the date the invoice was issued.', 'err');
+      if (!due) return showAlert('modalAlert', 'Please select the payment due date.', 'err');
+      if (due < issued) return showAlert('modalAlert', 'The due date cannot fall before the issue date.', 'err');
+      var items = [], bad = '';
+      $$('.item-row').forEach(function (row, i) {
+        var desc = row.querySelector('[data-f=description]').value.trim();
+        var qty = row.querySelector('[data-f=qty]').value, unit = row.querySelector('[data-f=unit]').value;
+        if (!desc) { bad = bad || 'Item ' + (i + 1) + ' needs a description.'; return; }
+        if (!(Number(qty) >= 1) || Math.floor(Number(qty)) !== Number(qty)) { bad = bad || 'Item ' + (i + 1) + ': quantity must be a whole number of at least 1.'; return; }
+        if (unit === '' || !(Number(unit) >= 0)) { bad = bad || 'Item ' + (i + 1) + ': enter a price of 0 or more.'; return; }
+        items.push({ code: row.querySelector('[data-f=code]').value.trim(), description: desc, qty: Number(qty), unit: Number(unit) });
+      });
+      if (bad) return showAlert('modalAlert', bad, 'err');
+      if (!items.length) return showAlert('modalAlert', 'Add at least one chargeable item with a description.', 'err');
+      if (items.reduce(function (n, it) { return n + it.qty * it.unit; }, 0) <= 0) return showAlert('modalAlert', 'The invoice total must be greater than zero.', 'err');
+      this.disabled = true;
+      try {
+        var created = await Api.createInvoice({ patientId: pid, issued: issued, due: due, items: items, currency: 'EUR' });
+        invoices.unshift(created);
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('invModal')).hide();
+        toast('Invoice ' + created.invoiceNo + ' created.');
+        render();
+      } catch (err) { showAlert('modalAlert', err.message, 'err'); }
+      this.disabled = false;
+    });
+  }
+  Promise.all([Api.listInvoices(), Api.listPatients()]).then(function (res) {
+    invoices = res[0]; patients = res[1]; render();
+  }).catch(function (e) {
+    root.innerHTML = '<div class="alert-soft err m-4">Could not load billing: ' + esc(e.message) + '</div>';
+  });
+}
+</script>
+</body>
+</html>

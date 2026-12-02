@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About Us — MediCare EHR</title>
+  <link rel="icon" href="assets/img/favicon.png" type="image/png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" defer></script>
+</head>
+<body>
+<header class="landing-nav"><div class="inner">
+  <a class="brand" href="index.html"><span class="brand-mark"><i class="bi bi-heart-pulse-fill"></i></span><span>MediCare <span style="color:var(--brand-forest-medium)">EHR</span></span></a>
+  <nav class="links" id="navLinks">
+    <a href="index.html">Home</a><a href="ehr-info.html">About EHR</a><a href="services.html">Capabilities</a>
+    <a href="about.html" class="active">About Us</a><a href="contact.html">Contact</a>
+  </nav>
+  <div class="d-flex align-items-center gap-2">
+    <a href="login.html" class="btn btn-custom btn-custom-outline d-none d-sm-inline-flex">Sign in</a>
+    <a href="register.html" class="btn btn-custom btn-custom-primary">Register</a>
+    <button class="icon-btn nav-toggle" id="navToggle" aria-label="Toggle navigation"><i class="bi bi-list"></i></button>
+  </div>
+</div></header>
+
+<section class="hero" style="min-height:380px;background-image:url('assets/img/clinical-team.jpg')">
+  <div class="hero-inner" style="padding:4rem 1.5rem">
+    <span class="eyebrow">About the project</span>
+    <h1 style="font-size:2.4rem">A clinical tool built by a health informatics team.</h1>
+    <p class="lead" style="margin-bottom:0">MediCare EHR is developed as a Health Informatics project, with the record designed around the consultation rather than the archive.</p>
+  </div>
+</section>
+
+<section class="section"><div class="section-inner">
+  <div class="split">
+    <div>
+      <span class="eyebrow" style="color:var(--brand-forest-medium);font-size:.76rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;display:block;margin-bottom:.6rem">Our purpose</span>
+      <h2 style="font-size:2rem;letter-spacing:-.02em">Better records, better decisions.</h2>
+      <p class="text-muted-soft">An electronic health record is only useful if a clinician can read it in the ninety seconds they have with a patient. That constraint shaped every decision in this system: what to capture, what to leave out, and how to present it.</p>
+      <p class="text-muted-soft">The system holds the clinical domains that matter at the point of care — demographics, medical history, medication and allergies, immunisation status, laboratory results, radiology imaging, vital signs and billing — and presents them on one screen, scoped to the treating clinician's own patient panel.</p>
+      <p class="text-muted-soft mb-0">It is built on open web standards with no dependency on proprietary clinical software, and exposes a documented API so it can be integrated into an existing hospital information system.</p>
+    </div>
+    <img src="assets/img/ehr-workstation-wide.jpg" alt="A physician reviewing records in the MediCare EHR system">
+  </div>
+</div></section>
+
+<section class="section" style="background:#fff;border-top:1px solid var(--border-soft);border-bottom:1px solid var(--border-soft)">
+  <div class="section-inner">
+    <div class="section-head">
+      <span class="eyebrow">The team</span>
+      <h2>Who built <em>this system</em>.</h2>
+      <p>Roles within the group, and the parts of the project each member was responsible for.</p>
+    </div>
+    <div class="row g-4 justify-content-center">
+      <div class="col-lg-4 col-md-6"><div class="quote-card text-center">
+        <img src="assets/img/patient-1.jpg" alt="" style="width:88px;height:88px;border-radius:50%;object-fit:cover;margin-bottom:1rem">
+        <div class="n" style="font-weight:700;font-size:1rem">Front-end development</div>
+        <div class="r fs-xs text-muted-soft mb-2">User interface and interaction design</div>
+        <p class="fs-sm text-muted-soft mb-0">Page structure, design system, clinical record forms, the date-picker and image-upload interfaces, and the responsive layout.</p>
+      </div></div>
+      <div class="col-lg-4 col-md-6"><div class="quote-card text-center">
+        <img src="assets/img/patient-2.jpg" alt="" style="width:88px;height:88px;border-radius:50%;object-fit:cover;margin-bottom:1rem">
+        <div class="n" style="font-weight:700;font-size:1rem">Back-end development</div>
+        <div class="r fs-xs text-muted-soft mb-2">Data model and API</div>
+        <p class="fs-sm text-muted-soft mb-0">Database schema, authentication, the REST endpoints documented in the API adapter, and the record-scoping rules that keep each clinician's panel separate.</p>
+      </div></div>
+      <div class="col-lg-4 col-md-6"><div class="quote-card text-center">
+        <img src="assets/img/patient-3.jpg" alt="" style="width:88px;height:88px;border-radius:50%;object-fit:cover;margin-bottom:1rem">
+        <div class="n" style="font-weight:700;font-size:1rem">Evaluation and documentation</div>
+        <div class="r fs-xs text-muted-soft mb-2">Usability testing and report</div>
+        <p class="fs-sm text-muted-soft mb-0">The System Usability Scale study, participant recruitment, score calculation, project report and presentation.</p>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="background-image:url('assets/img/hospital-corridor.jpg')"><div class="section-inner">
+  <div class="row g-4 text-center text-md-start">
+    <div class="col-6 col-md-3"><div class="stat"><div class="n">9</div><div class="l">Clinical data domains</div></div></div>
+    <div class="col-6 col-md-3"><div class="stat"><div class="n">6</div><div class="l">Required input types</div></div></div>
+    <div class="col-6 col-md-3"><div class="stat"><div class="n">SUS</div><div class="l">Standard evaluation method</div></div></div>
+    <div class="col-6 col-md-3"><div class="stat"><div class="n">Open</div><div class="l">Documented API contract</div></div></div>
+  </div>
+</div></section>
+
+<footer class="landing-footer"><div class="section-inner">
+  <div class="base d-flex flex-wrap gap-2 justify-content-between">
+    <span>© 2026 MediCare EHR — Health Informatics Project.</span>
+    <span><a href="index.html">Home</a> · <a href="ehr-info.html">About EHR</a> · <a href="contact.html">Contact</a></span>
+  </div>
+</div></footer>
+</body></html>

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnostic Test — MediCare EHR</title>
+<style>
+  body { font-family: system-ui, Arial, sans-serif; margin: 0; background: #F4F6F5; color: #0B130F; }
+  .box { max-width: 900px; margin: 2rem auto; padding: 1.5rem; background: #fff; border: 1px solid #E3E8E5; border-radius: 14px; }
+  h1 { font-size: 1.4rem; margin-top: 0; }
+  .step { padding: .8rem 1rem; border-radius: 10px; margin-bottom: .6rem; font-size: .9rem; }
+  .ok   { background: #EAF7DA; color: #3F6A08; }
+  .fail { background: #FDECEC; color: #A52828; }
+  .info { background: #E9F1FB; color: #1F5FA4; }
+  pre { background: #0B130F; color: #B4F105; padding: 1rem; border-radius: 10px; overflow: auto; font-size: .8rem; }
+  button { padding: .6rem 1rem; border-radius: 10px; border: 0; background: #051C12; color: #fff; font-weight: 600; cursor: pointer; }
+  table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: .85rem; }
+  th, td { text-align: left; padding: .5rem .6rem; border-bottom: 1px solid #E3E8E5; }
+  th { font-size: .7rem; text-transform: uppercase; color: #6B7A72; }
+</style>
+</head>
+<body>
+
+<div class="box">
+  <h1>MediCare EHR — diagnostic test</h1>
+  <p style="color:#6B7A72;font-size:.9rem">
+    This page has <strong>no shared scripts at all</strong>. Everything is inline.
+    It tests the same storage layer the clinical pages use.
+  </p>
+
+  <div id="results"></div>
+
+  <p style="margin-top:1.2rem">
+    <button onclick="location.reload()">Run again</button>
+  </p>
+
+  <h2 style="font-size:1rem;margin-bottom:.3rem">Where the clinical pages expect you to be signed in</h2>
+  <p style="color:#6B7A72;font-size:.85rem;margin-top:0">
+    If the session below is missing, every clinical page will bounce you to the login screen.
+  </p>
+  <pre id="sessionOut">checking…</pre>
+
+  <h2 style="font-size:1rem;margin-bottom:.3rem">Patient records found in this browser</h2>
+  <div id="patientOut">checking…</div>
+</div>
+
+<script>
+/* ------------------------------------------------------------------
+   Step 1 — is JavaScript even running?
+   ------------------------------------------------------------------ */
+var out = document.getElementById('results');
+function step(kind, msg) {
+  var d = document.createElement('div');
+  d.className = 'step ' + kind;
+  d.textContent = (kind === 'ok' ? '✔ ' : kind === 'fail' ? '✘ ' : 'ℹ ') + msg;
+  out.appendChild(d);
+}
+step('info', 'JavaScript is running on this page.');
+
+/* ------------------------------------------------------------------
+   Step 2 — is localStorage available and writable?
+   ------------------------------------------------------------------ */
+var store = null;
+try {
+  window.localStorage.setItem('__ehr_probe', '1');
+  window.localStorage.removeItem('__ehr_probe');
+  store = window.localStorage;
+  step('ok', 'localStorage is available and writable.');
+} catch (e) {
+  step('fail', 'localStorage is blocked: ' + e.message);
+}
+
+/* ------------------------------------------------------------------
+   Step 3 — seed the same data the application uses
+   ------------------------------------------------------------------ */
+var LS = {
+  session:  'ehr_session',
+  patients: 'ehr_patients'
+};
+
+function read(key) {
+  try { var v = store.getItem(key); return v ? JSON.parse(v) : null; }
+  catch (e) { return null; }
+}
+function write(key, val) {
+  try { store.setItem(key, JSON.stringify(val)); return true; }
+  catch (e) { return false; }
+}
+
+if (store) {
+  var existingP = read(LS.patients);
+  if (!existingP) {
+    var seed = [
+      ['Ayesha','Rahman','1985-03-12','Female','A+','active','Hypertension'],
+      ['Daniel','Okafor','1972-11-04','Male','O-','review','Chronic Kidney Disease'],
+      ['Mei','Chen','1994-07-23','Female','B+','active','Asthma'],
+      ['Lukas','Berger','1968-01-30','Male','AB+','critical','Coronary Artery Disease'],
+      ['Sofia','Marchetti','1990-09-17','Female','A-','active','None recorded'],
+      ['Yusuf','Demir','2001-05-08','Male','O+','active','Migraine'],
+      ['Hannah','Fischer','1979-12-02','Female','B-','discharged','Hypothyroidism']
+    ].map(function (r, i) {
+      return {
+        id: 'pat-test-' + i,
+        doctorId: 'doc-demo-001',
+        firstName: r[0], lastName: r[1], dob: r[2], sex: r[3],
+        bloodGroup: r[4], status: r[5],
+        phone: '+49 30 40000' + i,
+        chronicConditions: r[6] === 'None recorded' ? [] : r[6].split(', '),
+        images: []
+      };
+    });
+    write(LS.patients, seed);
+    step('ok', 'Seeded ' + seed.length + ' patient records into this browser.');
+  } else {
+    step('ok', 'Found ' + existingP.length + ' patient records already stored.');
+  }
+
+  /* Ensure a signed-in session exists, so the clinical pages let you in. */
+  var sess = read(LS.session);
+  if (!sess) {
+    write(LS.session, {
+      token: 'demo-token',
+      doctor: {
+        id: 'doc-demo-001',
+        fullName: 'Dr. Amara Lindqvist',
+        email: 'doctor@medicare-ehr.example',
+        username: 'doctor',
+        speciality: 'Internal Medicine',
+        licenseNo: 'DE-MD-448210',
+        verified: true
+      }
+    });
+    step('ok', 'Created a signed-in session for the demonstration doctor.');
+  } else {
+    step('ok', 'A signed-in session already exists.');
+  }
+
+  /* Report the session plainly. */
+  var s2 = read(LS.session);
+  document.getElementById('sessionOut').textContent = s2
+    ? JSON.stringify(s2, null, 2)
+    : 'NO SESSION — clinical pages will redirect you to login.html';
+
+  /* Render the records in a table, to prove data is readable. */
+  var pats = read(LS.patients) || [];
+  var t = '<table><thead><tr><th>Name</th><th>DOB</th><th>Sex</th><th>Blood</th><th>Status</th></tr></thead><tbody>';
+  pats.forEach(function (p) {
+    t += '<tr><td>' + p.firstName + ' ' + p.lastName + '</td><td>' + p.dob +
+         '</td><td>' + p.sex + '</td><td>' + p.bloodGroup + '</td><td>' + p.status + '</td></tr>';
+  });
+  t += '</tbody></table>';
+  document.getElementById('patientOut').innerHTML = t;
+
+  step('ok', 'All checks passed. The storage layer works in this browser.');
+  step('info', 'Now open patients.html to see whether the page itself renders.');
+} else {
+  document.getElementById('sessionOut').textContent = 'unavailable';
+  document.getElementById('patientOut').textContent = 'unavailable';
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reports & Statistics — MediCare EHR</title>
+  <link rel="icon" href="assets/img/favicon.png" type="image/png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" defer></script>
+</head>
+<body>
+<main id="pageMain"></main>
+
+<script src="assets/js/api.js"></script>
+<script>
+/* API_ADAPTER_GUARD — fail loudly and clearly if the adapter did not load */
+if (typeof Api === 'undefined') {
+  document.addEventListener('DOMContentLoaded', function () {
+    var box = document.getElementById('alertBox');
+    var msg = 'The application could not start: assets/js/api.js did not load. Check that the file exists next to this page.';
+    if (box) { box.style.display = 'block'; box.innerHTML = '<div class="alert-soft err">' + msg + '</div>'; }
+    else { document.body.insertAdjacentHTML('afterbegin', '<div class="alert-soft err m-3">' + msg + '</div>'); }
+  });
+}
+</script>
+
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/shell.js"></script>
+<script src="assets/js/dashboard.js"></script>
+<script>
+if (Api.requireAuth()) {
+  const root = Shell.page('<div class="text-center py-5 text-muted-soft">Loading your panel…</div>', 'reports');
+
+  (async function () {
+    const s = await Api.stats();
+    const patients = await Api.listPatients();
+
+    const ageBands = [
+      ['0-17', 0], ['18-34', 0], ['35-49', 0], ['50-64', 0], ['65+', 0]
+    ];
+    patients.forEach(p => {
+      if (!p.dob) return;
+      const a = parseInt(ageFrom(p.dob), 10);
+      if (isNaN(a)) return;
+      if (a < 18) ageBands[0][1]++;
+      else if (a < 35) ageBands[1][1]++;
+      else if (a < 50) ageBands[2][1]++;
+      else if (a < 65) ageBands[3][1]++;
+      else ageBands[4][1]++;
+    });
+
+    const bmiValues = patients.map(p => parseFloat(bmi(p))).filter(v => !isNaN(v));
+    const bmiAvg = bmiValues.length ? (bmiValues.reduce((a, b) => a + b, 0) / bmiValues.length).toFixed(1) : '—';
+    const bpAvg = patients.filter(p => p.bpSystolic).length
+      ? Math.round(patients.reduce((a, p) => a + (p.bpSystolic || 0), 0) / patients.filter(p => p.bpSystolic).length) : '—';
+    const immunised = patients.filter(p => p.immunizations).length;
+
+    root.innerHTML =
+      '<div class="page-head">' +
+        '<div><h1>Reports &amp; statistics</h1><p>Aggregate analysis of your patient panel. Figures are derived from the records in your panel only.</p></div>' +
+      '</div>' +
+
+      '<div class="row g-3 mb-3">' +
+        '<div class="col-lg-3 col-6"><div class="card card-stat-hero"><div class="card-body">' +
+          '<div class="stat-label">Patients in panel</div><div class="stat-value">' + s.total + '</div>' +
+          '<div class="trend-badge trend-up"><i class="bi bi-people"></i> Total records</div></div></div></div>' +
+        '<div class="col-lg-3 col-6"><div class="card"><div class="card-body">' +
+          '<div class="stat-label">Mean BMI</div><div class="stat-value">' + bmiAvg + '</div>' +
+          '<div class="trend-badge trend-up"><i class="bi bi-activity"></i> Across panel</div></div></div></div>' +
+        '<div class="col-lg-3 col-6"><div class="card"><div class="card-body">' +
+          '<div class="stat-label">Mean systolic BP</div><div class="stat-value">' + bpAvg + '</div>' +
+          '<div class="trend-badge trend-up"><i class="bi bi-heart-pulse"></i> mmHg</div></div></div></div>' +
+        '<div class="col-lg-3 col-6"><div class="card"><div class="card-body">' +
+          '<div class="stat-label">Immunisation records</div><div class="stat-value">' + immunised + '</div>' +
+          '<div class="trend-badge trend-up"><i class="bi bi-shield-check"></i> Held on file</div></div></div></div>' +
+      '</div>' +
+
+      '<div class="row g-3">' +
+        '<div class="col-xl-7"><div class="card mb-3"><div class="card-header">' +
+          '<h2 class="card-title">Patients by age band</h2>' +
+          '<p class="card-subtitle">Distribution of your panel across age groups</p></div>' +
+          '<div class="card-body"><div id="ageChart"></div></div></div>' +
+
+          '<div class="card"><div class="card-header"><h2 class="card-title">Clinical status distribution</h2>' +
+          '<p class="card-subtitle">Records by current status</p></div>' +
+          '<div class="card-body"><div id="statusChart"></div></div></div>' +
+        '</div>' +
+
+        '<div class="col-xl-5">' +
+          '<div class="card mb-3"><div class="card-header"><h2 class="card-title">Caseload composition</h2></div>' +
+            '<div class="card-body"><div id="donut"></div>' +
+            '<div class="d-flex justify-content-center gap-3 mt-2 flex-wrap fs-xs">' +
+              '<span><i class="bi bi-circle-fill" style="color:#B4F105"></i> Active</span>' +
+              '<span><i class="bi bi-circle-fill" style="color:#E9A100"></i> Review</span>' +
+              '<span><i class="bi bi-circle-fill" style="color:#2B7FD4"></i> Discharged</span>' +
+              '<span><i class="bi bi-circle-fill" style="color:#D64545"></i> Critical</span>' +
+            '</div></div></div>' +
+
+          '<div class="card"><div class="card-header"><h2 class="card-title">Recorded clinical conditions</h2>' +
+          '<p class="card-subtitle">Frequency across your patient panel</p></div><div class="card-body">' +
+            (Object.keys(s.byCondition).length
+              ? Object.entries(s.byCondition).sort((a, b) => b[1] - a[1]).map(c =>
+                  '<div style="margin-bottom:.9rem"><div class="metric-row"><span class="label">' + esc(c[0]) + '</span>' +
+                  '<span class="value">' + c[1] + ' patient' + (c[1] === 1 ? '' : 's') + '</span></div>' +
+                  '<div class="progress"><div class="progress-bar" style="width:' +
+                  Math.round((c[1] / Math.max(...Object.values(s.byCondition))) * 100) + '%"></div></div></div>').join('')
+              : '<p class="fs-sm text-muted-soft mb-0">No conditions recorded yet.</p>') +
+          '</div></div>' +
+        '</div>' +
+      '</div>';
+
+    barChart(document.getElementById('ageChart'), ageBands.map(b => b[0]),
+      [{ name: 'Patients', values: ageBands.map(b => b[1]), colour: '#072F1F' }], 260);
+
+    barChart(document.getElementById('statusChart'), ['Active', 'Under review', 'Discharged', 'Critical'],
+      [{ name: 'Records', values: [s.active, s.review, s.discharged, s.critical], colour: '#B4F105' }], 250);
+
+    donutChart(document.getElementById('donut'), [
+      { value: s.active, colour: '#B4F105' },
+      { value: s.review, colour: '#E9A100' },
+      { value: s.discharged, colour: '#2B7FD4' },
+      { value: s.critical, colour: '#D64545' }
+    ], 'Total patients', String(s.total));
+  })().catch(e => { root.innerHTML = '<div class="alert-soft err">' + esc(e.message) + '</div>'; });
+}
+</script>
+</body>
+</html>

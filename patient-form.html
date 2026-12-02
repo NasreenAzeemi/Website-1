@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Patient record — MediCare EHR</title>
+  <link rel="icon" href="assets/img/favicon.png" type="image/png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" defer></script>
+</head>
+<body>
+<main id="pageMain"></main>
+
+<script src="assets/js/api.js"></script>
+<script>
+/* API_ADAPTER_GUARD — fail loudly and clearly if the adapter did not load */
+if (typeof Api === 'undefined') {
+  document.addEventListener('DOMContentLoaded', function () {
+    var box = document.getElementById('alertBox');
+    var msg = 'The application could not start: assets/js/api.js did not load. Check that the file exists next to this page.';
+    if (box) { box.style.display = 'block'; box.innerHTML = '<div class="alert-soft err">' + msg + '</div>'; }
+    else { document.body.insertAdjacentHTML('afterbegin', '<div class="alert-soft err m-3">' + msg + '</div>'); }
+  });
+}
+</script>
+
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/shell.js"></script>
+<script src="assets/js/auth.js"></script>
+<script>
+if (Api.requireAuth()) {
+  const root = Shell.page('<div class="text-center py-5 text-muted-soft">Opening form…</div>', 'patient-form');
+  const params = new URLSearchParams(location.search);
+  const editId = params.get('id');
+  const isEdit = !!editId;
+  let patient = null;
+  let pendingImage = null;
+  let dirty = false;      // unsaved edits -> warn before leaving
+  let saving = false;     // blocks a second submission while one is in flight
+  window.addEventListener('beforeunload', function (e) { if (dirty && !saving) { e.preventDefault(); e.returnValue = ''; } });
+
+  const CHRONIC = ['Type 2 Diabetes', 'Hypertension', 'Asthma', 'Chronic Kidney Disease',
+                   'Coronary Artery Disease', 'Hyperlipidaemia', 'Hypothyroidism', 'COPD', 'Migraine'];
+  const IMMUNO = ['Influenza (seasonal)', 'COVID-19', 'Tetanus / Diphtheria', 'Hepatitis B',
+                  'Pneumococcal', 'MMR', 'Varicella'];
+
+  function opts(list, selected) {
+    return list.map(o => '<option' + (o === selected ? ' selected' : '') + '>' + esc(o) + '</option>').join('');
+  }
+  function checked(list, sel) {
+    return list.map(o =>
+      '<div class="form-check"><input class="form-check-input" type="checkbox" id="cc-' + esc(o).replace(/[^a-z0-9]/gi, '') +
+      '" value="' + esc(o) + '" data-chronic' + ((sel || []).indexOf(o) > -1 ? ' checked' : '') + '>' +
+      '<label class="form-check-label" for="cc-' + esc(o).replace(/[^a-z0-9]/gi, '') + '">' + esc(o) + '</label></div>').join('');
+  }
+  function radios(name, list, sel) {
+    return list.map((o, i) =>
+      '<div class="form-check"><input class="form-check-input" type="radio" name="' + name + '" id="' + name + '-' + i +
+      '" value="' + esc(o) + '"' + (o === sel ? ' checked' : '') + '>' +
+      '<label class="form-check-label" for="' + name + '-' + i + '">' + esc(o) + '</label></div>').join('');
+  }
+
+  function formHtml(p) {
+    p = p || {};
+    return '' +
+    '<div class="page-head">' +
+      '<div><h1>' + (isEdit ? 'Edit patient record' : 'Register a new patient') + '</h1>' +
+      '<p>' + (isEdit ? 'Update the clinical record. Changes are written to the patient file immediately.'
+                      : 'Create a new electronic health record. The record is assigned to you as the treating clinician.') + '</p></div>' +
+      '<div class="d-flex gap-2">' +
+        '<a href="patients.html" class="btn btn-custom btn-custom-outline">Cancel</a>' +
+        '<button type="submit" form="patientForm" class="btn btn-custom btn-custom-primary">' +
+          '<i class="bi bi-check2 me-1"></i>' + (isEdit ? 'Save changes' : 'Create record') + '</button>' +
+      '</div>' +
+    '</div>' +
+    '<div id="alertBox" style="display:none"></div>' +
+    '<form id="patientForm" novalidate onsubmit="return false;">' +
+
+    // ---- 1. demographics
+    '<section class="fieldset-card"><div class="fieldset-head"><span class="step">1</span>' +
+      '<div><h2>Patient demographics</h2><p class="card-subtitle">Identification and contact details</p></div></div>' +
+      '<div class="fieldset-body"><div class="row g-3">' +
+        '<div class="col-md-4"><label class="form-label" for="firstName">First name *</label>' +
+          '<input type="text" class="form-control" id="firstName" maxlength="60" autocomplete="given-name" required></div>' +
+        '<div class="col-md-4"><label class="form-label" for="lastName">Last name *</label>' +
+          '<input type="text" class="form-control" id="lastName" maxlength="60" autocomplete="family-name" required></div>' +
+        '<div class="col-md-4"><label class="form-label" for="dob">Date of birth *</label>' +
+          '<input type="text" class="form-control datepicker" id="dob" data-max="today" placeholder="Select date of birth" required></div>' +
+        '<div class="col-md-4"><label class="form-label" for="phone">Telephone *</label>' +
+          '<input type="tel" class="form-control" id="phone" maxlength="30" autocomplete="tel" placeholder="+49 30 000000" required></div>' +
+        '<div class="col-md-4"><label class="form-label" for="email">Email address</label>' +
+          '<input type="email" class="form-control" id="email" maxlength="120" autocomplete="email"></div>' +
+        '<div class="col-md-4"><label class="form-label" for="insuranceProvider">Insurance provider</label>' +
+          '<input type="text" class="form-control" id="insuranceProvider" maxlength="80" placeholder="AOK Plus"></div>' +
+        '<div class="col-md-8"><label class="form-label" for="address">Residential address</label>' +
+          '<input type="text" class="form-control" id="address" maxlength="200"></div>' +
+        '<div class="col-md-4"><label class="form-label" for="policyNo">Policy / insurance number</label>' +
+          '<input type="text" class="form-control" id="policyNo" maxlength="40"></div>' +
+      '</div></div></section>' +
+
+    // ---- 2. clinical characteristics (RADIO)
+    '<section class="fieldset-card"><div class="fieldset-head"><span class="step">2</span>' +
+      '<div><h2>Patient characteristics</h2><p class="card-subtitle">Biological sex, blood group and smoking status</p></div></div>' +
+      '<div class="fieldset-body"><div class="row g-4">' +
+        '<div class="col-md-4"><label class="form-label d-block">Sex *</label>' +
+          '<div class="radio-grid">' + radios('sex', ['Female', 'Male', 'Other', 'Not recorded'], p.sex) + '</div></div>' +
+        '<div class="col-md-4"><label class="form-label d-block">Blood group</label>' +
+          '<div class="radio-grid">' + radios('bloodGroup', ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'], p.bloodGroup) + '</div></div>' +
+        '<div class="col-md-4"><label class="form-label d-block">Smoking status</label>' +
+          '<div class="radio-grid">' + radios('smokingStatus', ['Never', 'Former', 'Current'], p.smokingStatus) + '</div></div>' +
+      '</div></div></section>' +
+
+    // ---- 3. vitals
+    '<section class="fieldset-card"><div class="fieldset-head"><span class="step">3</span>' +
+      '<div><h2>Vital signs and anthropometrics</h2><p class="card-subtitle">Measured at this encounter</p></div></div>' +
+      '<div class="fieldset-body"><div class="row g-3">' +
+        '<div class="col-md-3"><label class="form-label" for="heightCm">Height (cm)</label>' +
+          '<input type="number" class="form-control" id="heightCm" min="30" max="250"></div>' +
+        '<div class="col-md-3"><label class="form-label" for="weightKg">Weight (kg)</label>' +
+          '<input type="number" class="form-control" id="weightKg" min="1" max="400" step="0.1"></div>' +
+        '<div class="col-md-3"><label class="form-label" for="bpSystolic">Systolic BP (mmHg)</label>' +
+          '<input type="number" class="form-control" id="bpSystolic" min="50" max="260"></div>' +
+        '<div class="col-md-3"><label class="form-label" for="bpDiastolic">Diastolic BP (mmHg)</label>' +
+          '<input type="number" class="form-control" id="bpDiastolic" min="30" max="160"></div>' +
+        '<div class="col-md-3"><label class="form-label" for="heartRate">Heart rate (bpm)</label>' +
+          '<input type="number" class="form-control" id="heartRate" min="20" max="250"></div>' +
+        '<div class="col-md-3"><label class="form-label" for="temperature">Temperature (°C)</label>' +
+          '<input type="number" class="form-control" id="temperature" min="30" max="45" step="0.1"></div>' +
+        '<div class="col-md-3"><label class="form-label" for="appointmentDate">Date of this encounter</label>' +
+          '<input type="text" class="form-control datepicker" id="appointmentDate" placeholder="Select date"></div>' +
+        '<div class="col-md-3"><label class="form-label" for="status">Clinical status</label>' +
+          '<select class="form-select" id="status"><option value="active">Active</option>' +
+          '<option value="review">Under review</option><option value="critical">Critical</option>' +
+          '<option value="discharged">Discharged</option></select></div>' +
+      '</div></div></section>' +
+
+    // ---- 4. history (CHECKBOX + TEXTAREA)
+    '<section class="fieldset-card"><div class="fieldset-head"><span class="step">4</span>' +
+      '<div><h2>Medical history</h2><p class="card-subtitle">Chronic conditions, immunisation and clinical documentation</p></div></div>' +
+      '<div class="fieldset-body">' +
+        '<label class="form-label d-block">Chronic conditions — select all that apply</label>' +
+        '<div class="check-grid mb-3">' + checked(CHRONIC, p.chronicConditions) + '</div>' +
+        '<label class="form-label d-block">Immunisation status</label>' +
+        '<div class="check-grid mb-4">' + IMMUNO.map(function (o) {
+          return '<div class="form-check"><input class="form-check-input" type="checkbox" id="im-' + esc(o).replace(/[^a-z0-9]/gi, '') +
+          '" value="' + esc(o) + '" data-immuno' + ((p.immunizations || '').indexOf(o) > -1 ? ' checked' : '') + '>' +
+          '<label class="form-check-label" for="im-' + esc(o).replace(/[^a-z0-9]/gi, '') + '">' + esc(o) + '</label></div>';
+        }).join('') + '</div>' +
+        '<div class="row g-3">' +
+          '<div class="col-md-6"><label class="form-label" for="allergies">Known allergies</label>' +
+            '<textarea class="form-control" id="allergies" maxlength="500" placeholder="List drug, food or material allergies and the reaction observed. Write &#39;None known&#39; if not applicable."></textarea></div>' +
+          '<div class="col-md-6"><label class="form-label" for="currentMedications">Current medications</label>' +
+            '<textarea class="form-control" id="currentMedications" maxlength="1000" placeholder="Drug name, dose and frequency. One medication per line."></textarea></div>' +
+          '<div class="col-md-12"><label class="form-label" for="clinicalNotes">Clinical notes / medical history</label>' +
+            '<textarea class="form-control" id="clinicalNotes" style="min-height:140px" maxlength="5000" placeholder="Presenting complaint, history of presenting illness, examination findings, assessment and plan."></textarea></div>' +
+        '</div>' +
+      '</div></section>' +
+
+    // ---- 5. labs and billing
+    '<section class="fieldset-card"><div class="fieldset-head"><span class="step">5</span>' +
+      '<div><h2>Laboratory results and billing</h2><p class="card-subtitle">Investigation summary and invoice reference</p></div></div>' +
+      '<div class="fieldset-body"><div class="row g-3">' +
+        '<div class="col-md-8"><label class="form-label" for="labResults">Laboratory test results</label>' +
+          '<textarea class="form-control" id="labResults" maxlength="2000" placeholder="e.g. HbA1c 6.8% • eGFR 82 mL/min • LDL 2.9 mmol/L"></textarea></div>' +
+        '<div class="col-md-4"><label class="form-label" for="billingAmount">Billing amount</label>' +
+          '<div class="d-flex gap-2"><input type="number" class="form-control" id="billingAmount" min="0" max="1000000" step="0.01" placeholder="0.00">' +
+          '<select class="form-select" id="billingCurrency" aria-label="Billing currency" style="width:auto"><option>EUR</option><option>USD</option><option>GBP</option></select></div></div>' +
+      '</div></div></section>' +
+
+    // ---- 6. imaging (IMAGE UPLOAD + DISPLAY)
+    '<section class="fieldset-card"><div class="fieldset-head"><span class="step">6</span>' +
+      '<div><h2>Clinical imaging</h2><p class="card-subtitle">Attach radiology or clinical photography to this record</p></div></div>' +
+      '<div class="fieldset-body">' +
+        '<div class="upload-zone" id="uploadZone"><i class="bi bi-cloud-arrow-up"></i>' +
+          '<div class="fs-sm" style="font-weight:600">Attach a clinical image</div>' +
+          '<div class="form-text">Drag and drop, or click to browse. PNG, JPG, GIF or WebP up to ' + (Api.isMock() ? '2' : '4') + ' MB.</div></div>' +
+        '<input type="file" id="imageInput" accept="image/*" hidden>' +
+        '<div class="d-flex align-items-center gap-3 mt-3 flex-wrap">' +
+          '<img src="assets/img/demo-xray-skull.jpg" alt="Sample lateral skull radiograph" style="width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--border-soft)">' +
+          '<div class="fs-xs text-muted-soft" style="flex:1;min-width:200px">Demonstration image — a lateral skull radiograph supplied for testing the upload function.</div>' +
+          '<button type="button" class="btn btn-custom btn-custom-outline btn-sm" id="useDemoImg"><i class="bi bi-image me-1"></i> Use sample X-ray</button>' +
+        '</div>' +
+        '<div class="upload-preview" id="uploadPreview" style="display:none"></div>' +
+        '<div class="row g-3 mt-1">' +
+          '<div class="col-md-4"><label class="form-label" for="imgModality">Imaging modality</label>' +
+            '<select class="form-select" id="imgModality"><option>X-ray</option><option>CT</option><option>MRI</option>' +
+            '<option>Ultrasound</option><option>Clinical photograph</option><option>Histopathology</option><option>Other</option></select></div>' +
+          '<div class="col-md-8"><label class="form-label" for="imgCaption">Image caption</label>' +
+            '<input type="text" class="form-control" id="imgCaption" maxlength="120" placeholder="e.g. Chest radiograph, posteroanterior view"></div>' +
+        '</div>' +
+        (isEdit ? '<div id="existingImages" class="mt-4"></div>' : '') +
+      '</div></section>' +
+
+    '<div class="d-flex flex-wrap gap-2 justify-content-end mb-4">' +
+      '<a href="patients.html" class="btn btn-custom btn-custom-outline">Cancel</a>' +
+      '<button type="submit" class="btn btn-custom btn-custom-primary btn-lg">' +
+        '<i class="bi bi-check2 me-1"></i>' + (isEdit ? 'Save changes' : 'Create patient record') + '</button>' +
+    '</div>' +
+    '</form>';
+  }
+
+  async function boot() {
+    if (isEdit) {
+      try { patient = await Api.getPatient(editId); }
+      catch (e) { root.innerHTML = '<div class="alert-soft err">' + esc(e.message) + '</div>'; return; }
+    }
+    root.innerHTML = formHtml(patient || {});
+
+    const p = patient || {};
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v == null ? '' : v; };
+    set('firstName', p.firstName); set('lastName', p.lastName); set('dob', p.dob);
+    set('phone', p.phone); set('email', p.email); set('address', p.address);
+    set('insuranceProvider', p.insuranceProvider); set('policyNo', p.policyNo);
+    set('heightCm', p.heightCm); set('weightKg', p.weightKg);
+    set('bpSystolic', p.bpSystolic); set('bpDiastolic', p.bpDiastolic);
+    set('heartRate', p.heartRate); set('temperature', p.temperature);
+    set('appointmentDate', p.appointmentDate);
+    set('allergies', p.allergies); set('currentMedications', p.currentMedications);
+    set('clinicalNotes', p.clinicalNotes); set('labResults', p.labResults);
+    if (p.status) set('status', p.status);
+    if (p.billing) { set('billingAmount', p.billing.amount); set('billingCurrency', p.billing.currency); }
+
+    initDatepickers();
+    wireImageUpload({ zoneId: 'uploadZone', inputId: 'imageInput', previewId: 'uploadPreview',
+      onReady: (file) => { pendingImage = file; } });
+
+    // One-click sample radiograph, so the image-upload requirement can be
+    // demonstrated without hunting for a file on the presenter's machine.
+    const demoBtn = document.getElementById('useDemoImg');
+    if (demoBtn) demoBtn.addEventListener('click', async () => {
+      try {
+        const res = await fetch('assets/img/demo-xray-skull.jpg');
+        const blob = await res.blob();
+        const file = new File([blob], 'lateral-skull-radiograph.jpg', { type: 'image/jpeg' });
+        pendingImage = file;
+        document.getElementById('uploadPreview').style.display = 'flex';
+        document.getElementById('uploadPreview').innerHTML =
+          '<div><img src="' + URL.createObjectURL(blob) + '" alt="Preview of the attached clinical image">' +
+          '<div class="fs-xs text-muted-soft mt-1">lateral-skull-radiograph.jpg &bull; ' + Math.round(blob.size / 1024) + ' KB</div></div>';
+        document.getElementById('imgModality').value = 'X-ray';
+        document.getElementById('imgCaption').value = 'Lateral skull radiograph';
+        toast('Sample radiograph attached. It will be saved with this record.');
+      } catch (e) { toast('The sample image could not be loaded here (browsers block it when the page is opened as a file). Serve the folder over http, or choose a file instead.', 'danger'); }
+    });
+
+    if (isEdit) renderExisting();
+
+    // wire the form immediately: a fast Save click must never fall through to a native browser submit
+    wireSubmit();
+    const formEl = document.getElementById('patientForm');
+    formEl.addEventListener('input', () => { dirty = true; });
+    formEl.addEventListener('change', () => { dirty = true; });
+
+    // Once a patient has invoices, the ledger owns the amount: show it, but do not let this form overwrite it
+    if (isEdit) {
+      try {
+        const invs = (await Api.listInvoices()).filter(i => i.patientId === editId);
+        if (invs.length) {
+          document.getElementById('billingAmount').disabled = true;
+          document.getElementById('billingCurrency').disabled = true;
+          document.getElementById('billingAmount').closest('.col-md-4').insertAdjacentHTML('beforeend',
+            '<div class="form-text">Latest invoice ' + esc(patient.billing.invoiceNo) + '. Managed in ' +
+            '<a href="billing.html?q=' + encodeURIComponent(patient.billing.invoiceNo) + '">Billing &amp; invoices</a>.</div>');
+        }
+      } catch (e) { /* billing summary is optional here */ }
+    }
+  }
+
+  function renderExisting() {
+    const box = document.getElementById('existingImages');
+    if (!box) return;
+    const imgs = (patient && patient.images) || [];
+    box.innerHTML = '<label class="form-label d-block">Images already attached to this record</label>' +
+      (imgs.length
+        ? '<div class="d-flex flex-wrap gap-3">' + imgs.map(im =>
+            '<figure style="margin:0"><img src="' + im.dataUrl + '" alt="' + esc(im.caption || im.name) + '" class="img-thumb" style="width:140px;height:104px">' +
+            '<figcaption class="fs-xs text-muted-soft mt-1" style="max-width:140px">' + esc(im.modality) + ' — ' + esc(im.caption || im.name) + '</figcaption>' +
+            '<button type="button" class="btn btn-danger-soft btn-sm mt-1" data-del-img="' + im.id + '">Remove</button></figure>').join('') + '</div>'
+        : '<p class="fs-sm text-muted-soft">No images attached yet.</p>');
+
+    box.addEventListener('click', async e => {
+      const btn = e.target.closest('[data-del-img]');
+      if (!btn) return;
+      try {
+        await Api.deleteImage(patient.id, btn.dataset.delImg);
+        patient.images = patient.images.filter(i => i.id !== btn.dataset.delImg);
+        renderExisting();
+        toast('Image removed from record.');
+      } catch (err) { toast(err.message, 'danger'); }
+    });
+  }
+
+  const RANGES = {
+    heightCm: [30, 250, 'Height'], weightKg: [1, 400, 'Weight'], bpSystolic: [50, 260, 'Systolic blood pressure'],
+    bpDiastolic: [30, 160, 'Diastolic blood pressure'], heartRate: [20, 250, 'Heart rate'], temperature: [30, 45, 'Temperature']
+  };
+  function wireSubmit() {
+  document.getElementById('patientForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    if (saving) return;
+    saving = true;                                   // lock BEFORE any await: a second click can never slip in
+    const lockBtns = document.querySelectorAll('button[type=submit], button[form=patientForm]');
+    lockBtns.forEach(b => { b.disabled = true; });
+    let leaving = false;
+    try { leaving = await submitPatient(); }
+    finally { if (!leaving) { saving = false; lockBtns.forEach(b => { b.disabled = false; }); } }
+  });
+  // returns true only when the record was saved and the page is moving on
+  async function submitPatient() {
+    clearAlert('alertBox');
+    document.querySelectorAll('#patientForm .is-invalid').forEach(el => el.classList.remove('is-invalid'));
+    const v = id => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+    const n = id => { const val = parseFloat(v(id)); return isNaN(val) ? null : val; };
+    const radio = name => { const el = document.querySelector('input[name="' + name + '"]:checked'); return el ? el.value : ''; };
+    const checks = attr => Array.from(document.querySelectorAll('[' + attr + ']:checked')).map(c => c.value);
+    // show the problem, mark the field and move focus to it
+    const fail = (msg, id) => {
+      showAlert('alertBox', msg, 'err');
+      const el = id && document.getElementById(id);
+      if (el) { (el._flatpickr && el._flatpickr.altInput ? el._flatpickr.altInput : el).classList.add('is-invalid'); }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (el && el.focus && el.type !== 'hidden') el.focus({ preventScroll: true });
+    };
+    if (!v('firstName')) return fail("Please enter the patient's first name.", 'firstName');
+    if (!v('lastName')) return fail("Please enter the patient's last name.", 'lastName');
+    if (!v('dob')) return fail("Please select the patient's date of birth using the date picker.", 'dob');
+    if (v('dob') > todayLocal()) return fail('The date of birth cannot be in the future.', 'dob');
+    if (v('dob') < '1900-01-01') return fail('Please check the date of birth.', 'dob');
+    if (!v('phone')) return fail('Please enter a contact telephone number.', 'phone');
+    if (!/^\+?[0-9][0-9\s().\/-]{5,29}$/.test(v('phone'))) return fail('The telephone number may contain only digits, spaces, + ( ) - . and /, and must be at least 6 characters.', 'phone');
+    if (!radio('sex')) return fail("Please select the patient's sex.");
+    if (v('email') && !isEmail(v('email'))) return fail('The email address does not look valid.', 'email');
+    for (const id in RANGES) {
+      if (v(id) !== '' && (isNaN(Number(v(id))) || Number(v(id)) < RANGES[id][0] || Number(v(id)) > RANGES[id][1]))
+        return fail(RANGES[id][2] + ' must be a number between ' + RANGES[id][0] + ' and ' + RANGES[id][1] + '.', id);
+    }
+    if ((v('bpSystolic') === '') !== (v('bpDiastolic') === '')) return fail('Enter both systolic and diastolic blood pressure, or leave both empty.', v('bpSystolic') === '' ? 'bpSystolic' : 'bpDiastolic');
+    if (v('bpSystolic') !== '' && n('bpSystolic') <= n('bpDiastolic')) return fail('Systolic pressure must be higher than diastolic pressure.', 'bpSystolic');
+    if (v('billingAmount') !== '' && !(n('billingAmount') >= 0 && n('billingAmount') <= 1000000)) return fail('The billing amount must be between 0 and 1,000,000.', 'billingAmount');
+
+    // never lose entries the checkboxes cannot express (e.g. "Tetanus (2019)" or a condition not on the list)
+    const prevIm = patient && patient.immunizations ? patient.immunizations.split(',').map(t => t.trim()).filter(Boolean) : [];
+    const checkedIm = checks('data-immuno');
+    const keptIm = prevIm.filter(t => { const opt = IMMUNO.find(o => t.indexOf(o) > -1); return opt ? checkedIm.indexOf(opt) > -1 : true; });
+    const addedIm = checkedIm.filter(o => !prevIm.some(t => t.indexOf(o) > -1));
+    const prevCC = (patient && patient.chronicConditions) || [];
+    const chronic = prevCC.filter(c => CHRONIC.indexOf(c) === -1).concat(checks('data-chronic'));
+
+    if (!isEdit) {
+      try {
+        const dup = (await Api.listPatients()).find(p => p.firstName.toLowerCase() === v('firstName').toLowerCase() &&
+          p.lastName.toLowerCase() === v('lastName').toLowerCase() && p.dob === v('dob'));
+        if (dup) return fail('A record for ' + dup.firstName + ' ' + dup.lastName + ' with this date of birth already exists. Open the existing record instead of creating a duplicate.', 'firstName');
+      } catch (err) { /* the save below reports any real error */ }
+    }
+
+    const payload = {
+      firstName: v('firstName'), lastName: v('lastName'), dob: v('dob'), phone: v('phone'),
+      email: v('email'), address: v('address'), insuranceProvider: v('insuranceProvider'), policyNo: v('policyNo'),
+      sex: radio('sex'), bloodGroup: radio('bloodGroup'), smokingStatus: radio('smokingStatus'),
+      heightCm: n('heightCm'), weightKg: n('weightKg'),
+      bpSystolic: n('bpSystolic'), bpDiastolic: n('bpDiastolic'),
+      heartRate: n('heartRate'), temperature: n('temperature'),
+      appointmentDate: v('appointmentDate'), status: v('status') || 'active',
+      chronicConditions: chronic,
+      immunizations: keptIm.concat(addedIm).join(', '),
+      allergies: v('allergies'), currentMedications: v('currentMedications'),
+      clinicalNotes: v('clinicalNotes'), labResults: v('labResults'),
+      billing: { amount: n('billingAmount') || 0, currency: v('billingCurrency') || 'EUR',
+                 status: (patient && patient.billing && patient.billing.status) || 'Unpaid',
+                 invoiceNo: (patient && patient.billing && patient.billing.invoiceNo) || '' }
+    };
+    let saved;
+    try {
+      saved = isEdit ? await Api.updatePatient(editId, payload) : await Api.createPatient(payload);
+    } catch (err) {
+      showAlert('alertBox', err.message, 'err');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return false;
+    }
+    // The record is saved. An image problem must not make the user submit again (that would duplicate the record).
+    let imageError = '';
+    if (pendingImage) {
+      try { await Api.uploadImage(saved.id, pendingImage, { modality: v('imgModality'), caption: v('imgCaption') }); }
+      catch (err) { imageError = err.message; }
+    }
+    dirty = false;
+    if (imageError) flash('Record saved, but the image was not attached: ' + imageError, 'danger');
+    else flash(isEdit ? 'Patient record updated.' : 'Patient record created.');
+    window.location.href = 'patient-view.html?id=' + encodeURIComponent(saved.id);
+    return true;
+  }
+  }
+  boot().catch(function (e) {
+    root.innerHTML = '<div class="alert-soft err m-4">Could not open the patient form: ' +
+      esc(e && e.message ? e.message : e) + '</div>';
+  });
+}
+</script>
+
+<script>document.addEventListener('DOMContentLoaded', initDatepickers);</script>
+</body>
+</html>

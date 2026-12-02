@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Patient record — MediCare EHR</title>
+  <link rel="icon" href="assets/img/favicon.png" type="image/png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" defer></script>
+</head>
+<body>
+<main id="pageMain"></main>
+
+<script src="assets/js/api.js"></script>
+<script>
+/* API_ADAPTER_GUARD — fail loudly and clearly if the adapter did not load */
+if (typeof Api === 'undefined') {
+  document.addEventListener('DOMContentLoaded', function () {
+    var box = document.getElementById('alertBox');
+    var msg = 'The application could not start: assets/js/api.js did not load. Check that the file exists next to this page.';
+    if (box) { box.style.display = 'block'; box.innerHTML = '<div class="alert-soft err">' + msg + '</div>'; }
+    else { document.body.insertAdjacentHTML('afterbegin', '<div class="alert-soft err m-3">' + msg + '</div>'); }
+  });
+}
+</script>
+
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/shell.js"></script>
+<script src="assets/js/dashboard.js"></script>
+<script>
+if (Api.requireAuth()) {
+  const root = Shell.page('<div class="text-center py-5 text-muted-soft">Loading your panel…</div>', 'patient-view');
+  const id = new URLSearchParams(location.search).get('id');
+
+  (async function () {
+    let p;
+    try { p = await Api.getPatient(id); }
+    catch (e) {
+      root.innerHTML = '<div class="alert-soft err">' + esc(e.message) + '</div>' +
+        '<a href="patients.html" class="btn btn-custom btn-custom-outline mt-3">Back to patient records</a>';
+      return;
+    }
+
+    const imgs = p.images || [];
+    // "Next encounter" comes from the appointment schedule, so it always agrees with the Appointments page
+    let nextApt = null;
+    try {
+      nextApt = (await Api.listAppointments()).filter(a => a.patientId === p.id && a.date >= todayLocal() &&
+        (a.status === 'pending' || a.status === 'confirmed'))[0] || null;
+    } catch (e) { nextApt = null; }
+    const nextText = nextApt ? fmtDate(nextApt.date) + ' at ' + esc(nextApt.time) + ' (' + esc(nextApt.status) + ')' : 'None scheduled';
+    const trend = (p.vitalsHistory || []).map(h => h.systolic).filter(Boolean);
+    const b = p.billing || {};
+
+    root.innerHTML =
+      '<div class="page-head">' +
+        '<div class="d-flex align-items-center gap-3">' +
+          patientAvatar(p, 64) +
+          '<div><h1>' + esc(p.firstName + ' ' + p.lastName) + '</h1>' +
+          '<p>Record ' + esc(p.id.slice(-8).toUpperCase()) + ' • ' + ageFrom(p.dob) + ' • ' + esc(p.sex || '—') + ' • ' + esc(p.bloodGroup || '—') + '</p></div>' +
+        '</div>' +
+        '<div class="d-flex flex-wrap gap-2 align-items-center">' + statusPill(p.status) +
+          '<a href="patient-form.html?id=' + encodeURIComponent(p.id) + '" class="btn btn-custom btn-custom-primary"><i class="bi bi-pencil me-1"></i> Edit record</a>' +
+          '<a href="patients.html" class="btn btn-custom btn-custom-outline">All records</a>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="row g-3 mb-3">' +
+        '<div class="col-lg-3 col-6"><div class="card"><div class="card-body">' +
+          '<div class="stat-label">Blood pressure</div><div class="stat-value" style="font-size:1.3rem">' +
+          (p.bpSystolic ? p.bpSystolic + '/' + p.bpDiastolic : '—') + '<span class="fs-sm text-muted-soft" style="font-weight:500"> mmHg</span></div></div></div></div>' +
+        '<div class="col-lg-3 col-6"><div class="card"><div class="card-body">' +
+          '<div class="stat-label">Heart rate</div><div class="stat-value" style="font-size:1.3rem">' +
+          (p.heartRate || '—') + '<span class="fs-sm text-muted-soft" style="font-weight:500"> bpm</span></div></div></div></div>' +
+        '<div class="col-lg-3 col-6"><div class="card"><div class="card-body">' +
+          '<div class="stat-label">Weight</div><div class="stat-value" style="font-size:1.3rem">' +
+          (p.weightKg || '—') + '<span class="fs-sm text-muted-soft" style="font-weight:500"> kg</span></div></div></div></div>' +
+        '<div class="col-lg-3 col-6"><div class="card"><div class="card-body">' +
+          '<div class="stat-label">Body mass index</div><div class="stat-value" style="font-size:1.3rem">' + bmi(p) + '</div></div></div></div>' +
+      '</div>' +
+
+      '<div class="card mb-3"><div class="card-body">' +
+        '<div class="tabs-nav" role="tablist">' +
+          '<button class="active" data-tab="overview"><i class="bi bi-person-vcard me-1"></i> Demographics</button>' +
+          '<button data-tab="history"><i class="bi bi-clock-history me-1"></i> Medical history</button>' +
+          '<button data-tab="meds"><i class="bi bi-capsule me-1"></i> Medication &amp; allergies</button>' +
+          '<button data-tab="immuno"><i class="bi bi-shield-check me-1"></i> Immunisation</button>' +
+          '<button data-tab="labs"><i class="bi bi-droplet-half me-1"></i> Laboratory results</button>' +
+          '<button data-tab="vitals"><i class="bi bi-activity me-1"></i> Vital signs</button>' +
+          '<button data-tab="imaging"><i class="bi bi-images me-1"></i> Radiology &amp; imaging</button>' +
+          '<button data-tab="billing"><i class="bi bi-receipt me-1"></i> Billing</button>' +
+        '</div>' +
+
+        '<div class="tab-panel active" data-panel="overview">' +
+          '<div class="info-grid">' +
+            '<div class="info-item"><div class="k">Full name</div><div class="v">' + esc(p.firstName + ' ' + p.lastName) + '</div></div>' +
+            '<div class="info-item"><div class="k">Date of birth</div><div class="v">' + fmtDate(p.dob) + '</div></div>' +
+            '<div class="info-item"><div class="k">Age</div><div class="v">' + ageFrom(p.dob) + '</div></div>' +
+            '<div class="info-item"><div class="k">Sex</div><div class="v">' + esc(p.sex || '—') + '</div></div>' +
+            '<div class="info-item"><div class="k">Blood group</div><div class="v">' + esc(p.bloodGroup || '—') + '</div></div>' +
+            '<div class="info-item"><div class="k">Telephone</div><div class="v">' + esc(p.phone || '—') + '</div></div>' +
+            '<div class="info-item"><div class="k">Email address</div><div class="v">' + esc(p.email || '—') + '</div></div>' +
+            '<div class="info-item"><div class="k">Address</div><div class="v">' + esc(p.address || '—') + '</div></div>' +
+            '<div class="info-item"><div class="k">Insurance provider</div><div class="v">' + esc(p.insuranceProvider || '—') + '</div></div>' +
+            '<div class="info-item"><div class="k">Policy number</div><div class="v">' + esc(p.policyNo || '—') + '</div></div>' +
+            '<div class="info-item"><div class="k">Smoking status</div><div class="v">' + esc(p.smokingStatus || '—') + '</div></div>' +
+            '<div class="info-item"><div class="k">Record created</div><div class="v">' + fmtDate(p.createdAt) + '</div></div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="tab-panel" data-panel="history">' +
+          '<h3 style="font-size:.95rem">Chronic conditions</h3>' +
+          ((p.chronicConditions || []).length
+            ? '<div class="d-flex flex-wrap gap-2 mb-4">' + p.chronicConditions.map(c => '<span class="pill pill-review">' + esc(c) + '</span>').join('') + '</div>'
+            : '<p class="text-muted-soft fs-sm mb-4">No chronic conditions recorded.</p>') +
+          '<h3 style="font-size:.95rem">Clinical notes</h3>' +
+          '<p class="fs-sm" style="white-space:pre-wrap">' + (p.clinicalNotes ? esc(p.clinicalNotes) : '<span class="text-muted-soft">No clinical notes recorded for this patient.</span>') + '</p>' +
+        '</div>' +
+
+        '<div class="tab-panel" data-panel="meds">' +
+          '<div class="row g-4">' +
+            '<div class="col-md-6"><h3 style="font-size:.95rem">Current medication</h3>' +
+              '<p class="fs-sm" style="white-space:pre-wrap">' + esc(p.currentMedications || 'None recorded.') + '</p></div>' +
+            '<div class="col-md-6"><h3 style="font-size:.95rem">Allergies</h3>' +
+              (p.allergies && p.allergies.toLowerCase().indexOf('none') === -1
+                ? '<div class="alert-soft err"><i class="bi bi-exclamation-triangle me-1"></i>' + esc(p.allergies) + '</div>'
+                : '<p class="fs-sm">' + esc(p.allergies || 'None known.') + '</p>') +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="tab-panel" data-panel="immuno">' +
+          '<h3 style="font-size:.95rem">Immunisation status</h3>' +
+          (p.immunizations
+            ? '<div class="d-flex flex-wrap gap-2">' + p.immunizations.split(',').map(i => '<span class="pill pill-active"><i class="bi bi-check2"></i> ' + esc(i.trim()) + '</span>').join('') + '</div>'
+            : '<p class="text-muted-soft fs-sm">No immunisation record held for this patient.</p>') +
+        '</div>' +
+
+        '<div class="tab-panel" data-panel="labs">' +
+          '<h3 style="font-size:.95rem">Laboratory test results</h3>' +
+          '<p class="fs-sm" style="white-space:pre-wrap">' + esc(p.labResults || 'No laboratory results recorded.') + '</p>' +
+        '</div>' +
+
+        '<div class="tab-panel" data-panel="vitals">' +
+          '<div class="info-grid">' +
+            '<div class="info-item"><div class="k">Height</div><div class="v">' + (p.heightCm || '—') + ' cm</div></div>' +
+            '<div class="info-item"><div class="k">Weight</div><div class="v">' + (p.weightKg || '—') + ' kg</div></div>' +
+            '<div class="info-item"><div class="k">Body mass index</div><div class="v">' + bmi(p) + '</div></div>' +
+            '<div class="info-item"><div class="k">Blood pressure</div><div class="v">' + (p.bpSystolic ? p.bpSystolic + '/' + p.bpDiastolic + ' mmHg' : '—') + '</div></div>' +
+            '<div class="info-item"><div class="k">Heart rate</div><div class="v">' + (p.heartRate ? p.heartRate + ' bpm' : '—') + '</div></div>' +
+            '<div class="info-item"><div class="k">Temperature</div><div class="v">' + (p.temperature ? p.temperature + ' °C' : '—') + '</div></div>' +
+            '<div class="info-item"><div class="k">Next appointment</div><div class="v">' + nextText + '</div></div>' +
+            '<div class="info-item"><div class="k">Last encounter recorded</div><div class="v">' + fmtDate(p.appointmentDate) + '</div></div>' +
+            '<div class="info-item"><div class="k">Last updated</div><div class="v">' + fmtDate(p.updatedAt) + '</div></div>' +
+          '</div>' +
+          '<div class="mt-4"><h3 style="font-size:.95rem">Systolic blood pressure trend</h3>' +
+            (trend.length > 1
+              ? '<div id="bpSpark"></div><p class="fs-xs text-muted-soft mb-0">' + trend.length + ' recorded measurements, oldest to latest: ' + trend.join(' → ') + ' mmHg</p>'
+              : '<p class="fs-sm text-muted-soft mb-0">A trend appears once two or more blood pressure measurements have been recorded for this patient' +
+                (trend.length ? ' (1 so far: ' + trend[0] + ' mmHg).' : '.') + '</p>') + '</div>' +
+        '</div>' +
+
+        '<div class="tab-panel" data-panel="imaging">' +
+          '<h3 style="font-size:.95rem">Radiology and clinical images</h3>' +
+          (imgs.length
+            ? '<div class="row g-3">' + imgs.map(im =>
+                '<div class="col-md-4"><figure style="margin:0">' +
+                '<img src="' + esc(im.dataUrl) + '" alt="' + esc(im.caption || im.name) + '" style="width:100%;border-radius:12px;border:1px solid var(--border-soft)">' +
+                '<figcaption class="fs-xs text-muted-soft mt-2"><strong>' + esc(im.modality) + '</strong> — ' + esc(im.caption || im.name) +
+                '<br>Uploaded ' + fmtDate(im.uploadedAt) + '</figcaption></figure></div>').join('') + '</div>'
+            : '<div class="empty-state"><i class="bi bi-images empty-state-icon"></i>' +
+              '<p class="text-muted-soft fs-sm">No imaging attached to this record.</p>' +
+              '<a href="patient-form.html?id=' + encodeURIComponent(p.id) + '" class="btn btn-custom btn-custom-primary btn-sm">Attach an image</a></div>') +
+        '</div>' +
+
+        '<div class="tab-panel" data-panel="billing">' +
+          '<div class="info-grid">' +
+            '<div class="info-item"><div class="k">Invoice number</div><div class="v">' + esc(b.invoiceNo || '—') + '</div></div>' +
+            '<div class="info-item"><div class="k">Amount</div><div class="v">' + (b.amount != null ? Number(b.amount).toFixed(2) + ' ' + esc(b.currency || 'EUR') : '—') + '</div></div>' +
+            '<div class="info-item"><div class="k">Payment status</div><div class="v">' +
+              '<span class="pill ' + (b.status === 'Paid' ? 'pill-active' : (b.status === 'Overdue' ? 'pill-critical' : 'pill-review')) + '">' + esc(b.status || 'Unpaid') + '</span></div></div>' +
+            '<div class="info-item"><div class="k">Policy number</div><div class="v">' + esc(p.policyNo || '—') + '</div></div>' +
+          '</div>' +
+          '<p class="mt-3 mb-0"><a href="billing.html?q=' + encodeURIComponent(b.invoiceNo || p.lastName) + '" class="btn btn-custom btn-custom-outline btn-sm"><i class="bi bi-receipt me-1"></i> Open in Billing &amp; invoices</a></p>' +
+        '</div>' +
+      '</div></div>' +
+
+      '<div class="table-shell mb-4"><div class="table-toolbar"><h2>Record activity</h2></div>' +
+        '<div class="card-body"><ul class="timeline">' +
+          (p.updatedAt && p.updatedAt !== p.createdAt ? '<li><div class="t-date">' + fmtDate(p.updatedAt) + '</div><div class="t-title">Record updated</div>' +
+            '<div class="t-desc">Clinical details amended by the treating clinician.</div></li>' : '') +
+          (imgs.length ? '<li><div class="t-date">' + fmtDate(imgs[0].uploadedAt) + '</div><div class="t-title">Imaging attached</div>' +
+            '<div class="t-desc">' + esc(imgs[0].modality) + ' — ' + esc(imgs[0].caption || imgs[0].name) + '</div></li>' : '') +
+          '<li><div class="t-date">' + fmtDate(p.createdAt) + '</div><div class="t-title">Record created</div>' +
+            '<div class="t-desc">Patient registered in the electronic health record system.</div></li>' +
+        '</ul></div></div>';
+
+    initTabs(document);
+    const sp = document.getElementById('bpSpark');
+    if (sp) sparkline(sp, trend, '#072F1F');
+  })();
+}
+</script>
+</body>
+</html>
